@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <execution>
 #include <iomanip>
+#include <ranges>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -183,12 +185,7 @@ Matrix &Matrix::operator-=(const Matrix &other) {
 Matrix operator+(Matrix lhs, const Matrix &rhs) { return lhs += rhs; }
 Matrix operator-(Matrix lhs, const Matrix &rhs) { return lhs -= rhs; }
 
-// carnet: debutProduit
-Matrix Matrix::operator*(const Matrix &other) const {
-  if (colonne != other.ligne)
-    throw std::invalid_argument(
-        "Error: cannot multiply, columns of A != lines of B");
-
+Matrix Matrix::mat_mult_seq(const Matrix &other) const {
   Matrix res(ligne, other.colonne); // rempli de 0
   const int p = other.colonne;
   for (int i = 0; i < ligne; i++) {
@@ -200,6 +197,51 @@ Matrix Matrix::operator*(const Matrix &other) const {
         ligne_res[j] += a_ik * ligne_b[j];
     }
   }
+  return res;
+}
+
+// carnet: debutProduit
+Matrix Matrix::operator*(const Matrix &other) const {
+  if (colonne != other.ligne)
+    throw std::invalid_argument(
+        "Error: cannot multiply, columns of A != lines of B");
+
+  const int M = ligne;
+  const int K = colonne;
+  const int N = other.colonne;
+  if (static_cast<long long>(M) * K * N < 500000 || M < TAILLE_BLOC) {
+    return mat_mult_seq(other);
+  }
+
+  Matrix res(M, N); // rempli de 0
+
+  const int num_blocks_M = (M + TAILLE_BLOC - 1) / TAILLE_BLOC;
+  auto block_rows = std::views::iota(0, num_blocks_M);
+  std::for_each(std::execution::par_unseq, block_rows.begin(), block_rows.end(),
+                [&](int bi) {
+                  const int ii = bi * TAILLE_BLOC;
+                  const int i_max = std::min(ii + TAILLE_BLOC, M);
+
+                  for (int kk = 0; kk < K; kk += TAILLE_BLOC) {
+                    const int k_max = std::min(kk + TAILLE_BLOC, K);
+
+                    for (int jj = 0; jj < N; jj += TAILLE_BLOC) {
+                      const int j_max = std::min(jj + TAILLE_BLOC, N);
+
+                      for (int i = ii; i < i_max; ++i) {
+                        double *ligne_res = &res.m_values[res.idx(i, 0)];
+                        for (int k = kk; k < k_max; ++k) {
+                          const double a_ik = m_values[idx(i, k)];
+                          const double *ligne_b =
+                              &other.m_values[other.idx(k, 0)];
+                          for (int j = jj; j < j_max; ++j) {
+                            ligne_res[j] += a_ik * ligne_b[j];
+                          }
+                        }
+                      }
+                    }
+                  }
+                });
   return res;
 }
 // carnet: finProduit

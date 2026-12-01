@@ -9,7 +9,7 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 ## Avancement
 
 | Étape | Sujet | État |
-|---|---|---|
+| --- | --- | --- |
 | 0 | Compiler à la main, Makefile, doctest | OK |
 | 1 | `Vector` : norme, produit scalaire, angle | OK |
 | 2 | `Matrix` : opérations, produit, transposée, affichage | OK (relecture en cours) |
@@ -22,6 +22,7 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 | 9 | Projet final : le réseau de neurones de NNFS sur Fashion-MNIST | à venir |
 
 À l'étape 3, ce qui marche déjà :
+
 - `mnp::solve` : élimination de Gauss avec pivot partiel
 - `mnp::LuDecomposition` : décomposition PA = LU, `resoudre(b)` et `resoudreMatrice(B)` pour plusieurs seconds membres
 
@@ -76,7 +77,7 @@ auto y = lu.resoudre(b);               // {2, 3, -1}
 Après `cmake --build build`, les exécutables sont dans `build/` :
 
 | Programme | Ce qu'il montre |
-|---|---|
+| --- | --- |
 | `main` | la version de la bibliothèque (étape 0) |
 | `main_vector` | l'angle entre deux vecteurs (étape 1) |
 | `main_matrix` | l'affichage des matrices et le temps d'un produit n × n (étape 2) |

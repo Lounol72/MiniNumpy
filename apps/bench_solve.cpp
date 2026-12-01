@@ -1,6 +1,9 @@
 // Banc d'essai de mnp::solve (Gauss) et de mnp::LuDecomposition (étape 3).
 //
-// Usage : ./bench_solve [-k K] [n1 n2 ...]   (par défaut : K = 100, n = 200 500 1000)
+// Usage : ./bench_solve [-k K] [--csv fichier] [n1 n2 ...]
+//         (par défaut : K = 100, n = 200 500 1000)
+// --csv écrit le deuxième tableau dans un fichier CSV (pour le graphique du
+// carnet, docs/carnet/donnees/).
 // À lancer depuis le build Release, sinon les sanitizers faussent les temps :
 //   cmake -B build-release -DCMAKE_BUILD_TYPE=Release
 //   cmake --build build-release && ./build-release/bench_solve
@@ -25,6 +28,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <random>
@@ -107,10 +111,13 @@ int main(int argc, char *argv[]) {
 #endif
 
   int K = 100;
+  std::string chemin_csv;
   std::vector<int> tailles;
   for (int k = 1; k < argc; k++) {
     if (std::string(argv[k]) == "-k" && k + 1 < argc)
       K = std::atoi(argv[++k]);
+    else if (std::string(argv[k]) == "--csv" && k + 1 < argc)
+      chemin_csv = argv[++k];
     else
       tailles.push_back(std::atoi(argv[k]));
   }
@@ -177,6 +184,17 @@ int main(int argc, char *argv[]) {
             << "LU total" << std::setw(12) << "vs Gauss" << std::setw(12)
             << "résidu G" << std::setw(12) << "résidu b" << std::setw(12)
             << "résidu B" << "\n";
+
+  std::ofstream csv;
+  if (!chemin_csv.empty()) {
+    csv.open(chemin_csv);
+    if (!csv) {
+      std::cerr << "Impossible d'écrire " << chemin_csv << "\n";
+      return 1;
+    }
+    csv << "n,k,gauss_ms,decomp_ms,k_resoudre_ms,resoudre_matrice_ms,"
+           "lu_total_ms\n";
+  }
 
   for (int n : tailles) {
     if (n <= 0)
@@ -246,6 +264,10 @@ int main(int argc, char *argv[]) {
               << std::scientific << std::setprecision(1) << std::setw(12)
               << residu_gauss << std::setw(12) << residu_b << std::setw(12)
               << residu_B << std::defaultfloat << "\n";
+
+    if (csv.is_open())
+      csv << n << ',' << K << ',' << gauss_ms << ',' << decomp_ms << ','
+          << vect_ms << ',' << mat_ms << ',' << lu_total << '\n';
   }
 
   return 0;

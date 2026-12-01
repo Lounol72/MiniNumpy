@@ -37,6 +37,9 @@ target_include_directories(mnp PUBLIC include)
 add_library(doctest INTERFACE)
 target_include_directories(doctest INTERFACE third_party)
 
+find_package(TBB REQUIRED)
+target_link_libraries(mnp PUBLIC TBB::tbb)
+
 #==========================================================
 # Boucles de compilation
 #==========================================================

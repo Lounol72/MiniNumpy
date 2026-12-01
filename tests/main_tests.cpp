@@ -169,9 +169,9 @@ TEST_CASE("Vecteur : affichage <<") {
   std::ostringstream os;
   os << mnp::Vector({1, 2.5, -3});
   CHECK(os.str() == "{1, 2.5, -3}");
-  std::ostringstream vide;
-  vide << mnp::Vector({});
-  CHECK(vide.str() == "{}");
+  std::ostringstream un;
+  un << mnp::Vector({4});
+  CHECK(un.str() == "{4}");
 }
 
 TEST_CASE("Vérifications des matrices") {
@@ -711,7 +711,7 @@ TEST_CASE("Vecteur : itérateurs et boucle for") {
   }
 }
 
-TEST_CASE("Vecteur : itérateurs sur un vecteur const ou vide") {
+TEST_CASE("Vecteur : itérateurs sur un vecteur const ou à un élément") {
   const mnp::Vector cu({1, 2, 2});
   double somme = 0.0;
   for (double x : cu)
@@ -719,8 +719,9 @@ TEST_CASE("Vecteur : itérateurs sur un vecteur const ou vide") {
   CHECK(somme == doctest::Approx(5.0));
   CHECK(std::count(cu.begin(), cu.end(), 2.0) == 2);
 
-  const mnp::Vector vide({});
-  CHECK(vide.begin() == vide.end());
+  const mnp::Vector un({7});
+  CHECK(std::next(un.begin()) == un.end());
+  CHECK(*un.begin() == 7.0);
 }
 
 TEST_CASE("Matrice : itérateurs, ordre du stockage par lignes") {
@@ -758,9 +759,10 @@ TEST_CASE("Vecteur : ajouter") {
   CHECK(u == mnp::Vector({3, 0, 4}));
   CHECK(u.norme() == doctest::Approx(5.0));
 
-  mnp::Vector vide({});
-  vide.push(1.5);
-  CHECK(vide == mnp::Vector({1.5}));
+  // Pas de vecteur vide : on construit en partant du premier élément
+  mnp::Vector v({1.5});
+  v.push(2);
+  CHECK(v == mnp::Vector({1.5, 2}));
 
   // Après ajouter(), on reprend des itérateurs neufs : les anciens sont invalides
   double somme = 0.0;
@@ -826,7 +828,6 @@ TEST_CASE("Matrice : ajouterLigne, taille fausse") {
   CHECK_THROWS_AS(m.ajouterLigne(mnp::Vector({1, 2, 3})),
                   std::invalid_argument);
   CHECK_THROWS_AS(m.ajouterLigne(mnp::Vector({1})), std::invalid_argument);
-  CHECK_THROWS_AS(m.ajouterLigne(mnp::Vector({})), std::invalid_argument);
   // Garantie forte : une exception laisse la matrice intacte
   CHECK(m.nbLignes() == 2);
   CHECK(m == copie);

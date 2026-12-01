@@ -13,6 +13,7 @@ inline const mnp::Matrix &carree(const mnp::Matrix &m) {
 class LuDecomposition {
 public:
   // Constructeur
+// carnet: debutDecomposition
   explicit LuDecomposition(const mnp::Matrix &m)
       : m_mat(carree(m)), m_p(m.nbLignes(), 0) {
     std::for_each(m_p.begin(), m_p.end(),
@@ -55,6 +56,7 @@ public:
       }
     }
   }
+// carnet: finDecomposition
 
   // Copie
   LuDecomposition(const LuDecomposition &) = default;
@@ -64,7 +66,7 @@ public:
 
   // Accesseur
   double determinant() const;
-  std::vector<double> resoudre(const std::vector<double> b) const;
+  std::vector<double> resoudre(const std::vector<double> &b) const;
   mnp::Matrix resoudreMatrice(const mnp::Matrix &b) const;
   mnp::Matrix inverse() const;
   bool estSinguliere() const { return m_singuliere; }

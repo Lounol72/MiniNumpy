@@ -6,6 +6,10 @@
 #include "mnp/Precision.hpp"
 #include "mnp/Vector.hpp"
 
+#ifndef TAILLE_BLOC
+#define TAILLE_BLOC 32
+#endif // !TAILLE_BLOC
+
 namespace mnp {
 
 class Matrix {
@@ -19,6 +23,8 @@ public:
    *
    * @param i nombre de lignes
    * @param j nombre de colonnes
+   * @throw std::invalid_argument si i <= 0 ou j <= 0 (pas de matrice vide ;
+   * la vérification est faite avant toute allocation)
    */
   explicit Matrix(int i, int j);
 
@@ -33,16 +39,19 @@ public:
 
   /**
    * @brief Matrice identité n × n
+   * @throw std::invalid_argument si n <= 0
    */
   static Matrix identity(int n);
   /**
    * @brief Matrice remplie de 0 de taille m × n
+   * @throw std::invalid_argument si m <= 0 ou n <= 0
    */
-  static Matrix zeros(int m,int n);
+  static Matrix zeros(int m, int n);
   /**
    * @brief Matrice remplie de 1 de taille m × n
+   * @throw std::invalid_argument si m <= 0 ou n <= 0
    */
-  static Matrix ones(int m,int n);
+  static Matrix ones(int m, int n);
 
   // ========================================================================
   // Propriétés
@@ -84,7 +93,7 @@ public:
   std::vector<double> getLigne(int index) const;
   std::vector<double> getColonne(int index) const;
 
-  double determinant()const;
+  double determinant() const;
 
   // ========================================================================
   // Accès aux éléments
@@ -176,6 +185,7 @@ public:
 private:
   /// Position de l'élément (i, j) dans m_values (rangement par lignes)
   int idx(int i, int j) const { return i * colonne + j; }
+  Matrix mat_mult_seq(const Matrix &other) const;
 
   int ligne;
   int colonne;

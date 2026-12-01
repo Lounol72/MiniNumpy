@@ -32,16 +32,16 @@ void Vector::verifierIndex(int index) const {
 // ==========================================================================
 
 Vector Vector::zeros(int n) {
-  if (n < 0)
+  if (n <= 0)
     throw std::invalid_argument(
-        "Un vecteur doit au minimum avoir une taille 0");
+        "Un vecteur doit au minimum avoir une taille 1");
   Vector v(std::vector<double>(n, 0.0));
   return v;
 }
 Vector Vector::ones(int n) {
-  if (n < 0)
+  if (n <= 0)
     throw std::invalid_argument(
-        "Un vecteur doit au minimum avoir une taille 0");
+        "Un vecteur doit au minimum avoir une taille 1");
   Vector v(std::vector<double>(n, 1.0));
   return v;
 }

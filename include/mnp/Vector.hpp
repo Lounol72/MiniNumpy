@@ -2,21 +2,36 @@
 
 #include <cstddef>
 #include <ostream>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
 namespace mnp {
-
 class Vector {
 public:
   // ========================================================================
   // Constructeur
   // ========================================================================
 
-  /// Prend le std::vector par valeur puis le déplace : une seule copie au plus
-  explicit Vector(std::vector<double> vec) : m_eles(std::move(vec)) {}
+  /**
+   * @brief Crée un vecteur à partir de ses éléments
+   *
+   * Prend le std::vector par valeur puis le déplace : une seule copie au plus
+   * (aucune si l'appelant passe un temporaire ou utilise std::move).
+   * @throw std::invalid_argument si vec est vide (pas de vecteur vide)
+   */
+  explicit Vector(std::vector<double> vec)
+      : m_eles(vecteurNonvide(std::move(vec))) {}
 
+  /**
+   * @brief Vecteur de taille n rempli de 0
+   * @throw std::invalid_argument si n <= 0
+   */
   static Vector zeros(int n);
+  /**
+   * @brief Vecteur de taille n rempli de 1
+   * @throw std::invalid_argument si n <= 0
+   */
   static Vector ones(int n);
   // ========================================================================
   // Propriétés
@@ -121,11 +136,15 @@ public:
    */
   void push(double val) { m_eles.push_back(val); }
   /**
-   * @brief pop le dernier element du vecteur
+   * @brief Retire le dernier élément du vecteur
    *
+   * @throw std::out_of_range si le vecteur est vide (rien à retirer)
    */
-  void pop(void) { if (!m_eles.empty())
-    m_eles.pop_back(); }
+  void pop(void) {
+    if (m_eles.size() <= 1) 
+      throw std::out_of_range("No more elements in Vector");
+    m_eles.pop_back();
+  }
 
   // ========================================================================
   // Itérateurs
@@ -153,6 +172,12 @@ private:
   void verifierIndex(int index) const;
 
   std::vector<double> m_eles;
+  inline static std::vector<double> vecteurNonvide(std::vector<double> v) {
+    if (v.size() == 0)
+      throw std::invalid_argument(
+          "Un vecteur doit au minimum avoir une taille 1");
+    return v;
+  }
 };
 
 } // namespace mnp

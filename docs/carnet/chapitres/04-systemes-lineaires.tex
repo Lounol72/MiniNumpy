@@ -192,6 +192,7 @@ Pour une matrice $n \times n$ :
 \end{proposition}
 
 \section{La décomposition LU}
+\label{sec-lu}
 
 L'élimination de Gauss « consomme » le second membre
 $\vect{b}$. Pour résoudre le même système avec
@@ -430,6 +431,96 @@ dans une seule matrice, $L$ et $U$ donnent
 Le déterminant vaut $\det(A) = 2 \times 1 \times 2 = 4$.
 \end{example}
 
+\begin{example}[Décomposition LU avec le pivot partiel]
+\label[example]{ex-lu-pivot}
+On reprend la matrice $A$ de l'\cref{ex-gauss}, cette
+fois avec le pivot partiel, comme le fait
+\cpp|LuDecomposition|. On suit la matrice de travail,
+où les multiplicateurs (en gris) prennent la place des
+zéros, et le tableau $p$ : $p_i$ est la ligne de $A$
+qui se trouve en position $i$.
+
+\emph{Colonne $1$.} Le plus grand $\abs{a_{i1}}$ est
+$8$, en ligne $3$ : on échange $L_1$ et $L_3$, puis
+$\ell_{21} = \frac{4}{8} = \frac{1}{2}$ et
+$\ell_{31} = \frac{2}{8} = \frac{1}{4}$.
+\[
+    \begin{pmatrix} 2 & 1 & 1 \\ 4 & 3 & 3 \\ 8 & 7 & 9 \end{pmatrix}
+    \xrightarrow{L_1 \leftrightarrow L_3}
+    \begin{pmatrix} 8 & 7 & 9 \\ 4 & 3 & 3 \\ 2 & 1 & 1 \end{pmatrix}
+    \longrightarrow
+    \begin{pmatrix}
+        8 & 7 & 9 \\
+        \color{discret}\frac{1}{2} & -\frac{1}{2} & -\frac{3}{2} \\[2pt]
+        \color{discret}\frac{1}{4} & -\frac{3}{4} & -\frac{5}{4}
+    \end{pmatrix},
+    \qquad p = (3, 2, 1).
+\]
+
+\emph{Colonne $2$.} On compare
+$\abs{-\frac{1}{2}}$ et $\abs{-\frac{3}{4}}$ : le pivot
+est en ligne $3$. On échange les lignes $2$ et $3$
+\textbf{en entier}, multiplicateurs compris, puis
+$\ell_{32} = \frac{-1/2}{-3/4} = \frac{2}{3}$ et
+$-\frac{3}{2} - \frac{2}{3} \times \left(-\frac{5}{4}\right)
+= -\frac{2}{3}$.
+\[
+    \xrightarrow{L_2 \leftrightarrow L_3}
+    \begin{pmatrix}
+        8 & 7 & 9 \\
+        \color{discret}\frac{1}{4} & -\frac{3}{4} & -\frac{5}{4} \\[2pt]
+        \color{discret}\frac{1}{2} & -\frac{1}{2} & -\frac{3}{2}
+    \end{pmatrix}
+    \longrightarrow
+    \begin{pmatrix}
+        8 & 7 & 9 \\
+        \color{discret}\frac{1}{4} & -\frac{3}{4} & -\frac{5}{4} \\[2pt]
+        \color{discret}\frac{1}{2} & \color{discret}\frac{2}{3} & -\frac{2}{3}
+    \end{pmatrix},
+    \qquad p = (3, 1, 2).
+\]
+
+On lit le résultat dans la matrice de travail :
+\[
+    P = \begin{pmatrix} 0 & 0 & 1 \\ 1 & 0 & 0 \\ 0 & 1 & 0 \end{pmatrix},
+    \qquad
+    L = \begin{pmatrix} 1 & 0 & 0 \\ \frac{1}{4} & 1 & 0 \\[2pt] \frac{1}{2} & \frac{2}{3} & 1 \end{pmatrix},
+    \qquad
+    U = \begin{pmatrix} 8 & 7 & 9 \\ 0 & -\frac{3}{4} & -\frac{5}{4} \\[2pt] 0 & 0 & -\frac{2}{3} \end{pmatrix}.
+\]
+\textbf{Vérification de $PA = LU$.} $PA$ range les
+lignes $3, 1, 2$ de $A$ :
+$(8, 7, 9)$, $(2, 1, 1)$, $(4, 3, 3)$. Ligne $2$ de
+$LU$ : $\frac{1}{4}(8, 7, 9) + (0, -\frac{3}{4}, -\frac{5}{4})
+= (2, 1, 1)$. Ligne $3$ :
+$\frac{1}{2}(8, 7, 9) + \frac{2}{3}(0, -\frac{3}{4}, -\frac{5}{4})
++ (0, 0, -\frac{2}{3}) = (4, 3, 3)$.
+
+\textbf{Résolution} avec $\vect{b} = (4, 10, 24)^\top$ :
+\begin{itemize}
+    \item $P\vect{b} = (b_3, b_1, b_2) = (24, 4, 10)$ ;
+    \item descente $L\vect{y} = P\vect{b}$ :
+          $y_1 = 24$, $y_2 = 4 - \frac{1}{4} \times 24 = -2$,
+          $y_3 = 10 - \frac{1}{2} \times 24 - \frac{2}{3} \times (-2)
+          = -\frac{2}{3}$ ;
+    \item remontée $U\vect{x} = \vect{y}$ :
+          $x_3 = \frac{-2/3}{-2/3} = 1$,
+          $x_2 = \frac{-2 + \frac{5}{4}}{-3/4} = 1$,
+          $x_1 = \frac{24 - 7 - 9}{8} = 1$.
+\end{itemize}
+On retrouve $\vect{x} = (1, 1, 1)^\top$. Avec deux
+échanges, $\det(A) = (-1)^2 \times 8 \times
+\left(-\frac{3}{4}\right) \times \left(-\frac{2}{3}\right) = 4$,
+comme sans pivot.
+
+\textbf{Si on oublie d'échanger les multiplicateurs}
+à la colonne $2$, la ligne $2$ de $L$ garde
+$\frac{1}{2}$ au lieu de $\frac{1}{4}$, et la ligne $2$
+de $LU$ vaut $\frac{1}{2}(8, 7, 9) + (0, -\frac{3}{4}, -\frac{5}{4})
+= (4, \frac{11}{4}, \frac{13}{4})$ : ce n'est aucune
+ligne de $A$, et $PA \neq LU$.
+\end{example}
+
 \begin{example}[Échange de lignes et signe du déterminant]
 Pour
 $A = \begin{pmatrix} 0 & 2 \\ 3 & 1 \end{pmatrix}$,
@@ -498,22 +589,162 @@ reverra à l'entraînement : un calcul peut être
 mathématiquement juste et numériquement faux.
 
 \section{Implémentation}
+\label{sec-systemes-implementation}
+
+\subsection{La classe \texttt{LuDecomposition}}
+
+La décomposition est une classe,
+\cpp|mnp::LuDecomposition|
+(\texttt{include/mnp/LuDecomposition.hpp} et
+\texttt{src/LuDecomposition.cpp}). Le constructeur fait
+toute l'élimination, une seule fois ; l'objet garde
+ensuite le résultat et sert à résoudre autant de
+systèmes qu'on veut.
+
+\begin{center}
+\begin{tabular}{>{\ttfamily}l l}
+    \toprule
+    \normalfont\textbf{Membre} & \textbf{Rôle} \\
+    \midrule
+    m\_mat       & $L$ (sous la diagonale) et $U$ (diagonale et dessus), $n \times n$ \\
+    m\_p         & la permutation : \cpp|m_p[i]| est la ligne de $A$ en position $i$ \\
+    m\_nbEchanges & le nombre $s$ d'échanges, pour le signe du déterminant \\
+    m\_singuliere & vrai si un pivot est numériquement nul \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+    \item Le constructeur vérifie que $A$ est carrée,
+          part de \cpp|m_p| $= (0, 1, \dots, n - 1)$
+          et échange les lignes \textbf{entières} de
+          \cpp|m_mat|, multiplicateurs compris
+          (voir l'encadré de la \cref{sec-lu} et la
+          fin de l'\cref{ex-lu-pivot}).
+    \item Une matrice singulière ne lève pas
+          d'exception à la construction : le
+          constructeur note \cpp|m_singuliere| et
+          continue, pour que le déterminant puisse
+          valoir $0$. C'est la résolution qui refuse
+          (\cpp|std::domain_error|). Un second membre de
+          mauvaise taille lève
+          \cpp|std::invalid_argument|.
+    \item L'objet ne change plus après sa construction :
+          la copie est permise, mais l'affectation est
+          supprimée.
+\end{itemize}
+
+\lstinputlisting[
+language=C++,
+caption={Décomposition $PA = LU$ (\texttt{include/mnp/LuDecomposition.hpp})},
+linerange=debutDecomposition-finDecomposition,
+numbers=left,
+breaklines=true
+]{../../include/mnp/LuDecomposition.hpp}
+
+\subsection{Résoudre un ou plusieurs systèmes}
+
+\cpp|resoudre(b)| suit la méthode de la
+\cref{sec-lu} : $P\vect{b}$ s'obtient en lisant
+\cpp|b[m_p[i]]|, la descente ne divise pas (la
+diagonale de $L$ vaut $1$ et n'est pas stockée), et la
+remontée divise par les pivots de $U$.
+
+\cpp|resoudreMatrice(B)| résout $AX = B$ pour une
+matrice $B$ de taille $n \times K$, c'est-à-dire $K$
+systèmes d'un coup. La boucle sur les $K$ seconds
+membres est \textbf{la plus intérieure} : chaque
+coefficient de $L$ et de $U$ est lu une seule fois,
+puis appliqué à toute une ligne de $B$, rangée de
+façon contiguë en mémoire. C'est la même idée que
+l'ordre $i, k, j$ du produit matriciel
+(\cref{sec-matrices-implementation}). Le calcul se fait
+sur place dans une copie de $B$, et l'inverse en
+découlera avec $B = I_n$.
+
+\lstinputlisting[
+language=C++,
+caption={Résolution de $AX = B$ (\texttt{src/LuDecomposition.cpp})},
+linerange=debutResoudreMatrice-finResoudreMatrice,
+numbers=left,
+breaklines=true
+]{../../src/LuDecomposition.cpp}
 
 \begin{codebox}
-L'implémentation est l'objet de l'étape 3. Comme
-pour le produit matriciel
-(\cref{sec-matrices-implementation}), les
-algorithmes de ce chapitre utiliseront la classe
-\cpp|Matrix| sans en faire partie : ils seront
-rangés dans \texttt{mnp/linalg.hpp} et
-\texttt{src/linalg.cpp}, découpés en petites fonctions
-(recherche du pivot, échange de lignes, élimination,
-descente, remontée). Le second membre sera une
-\cpp|Matrix| $n \times m$, ce qui permet de résoudre
-plusieurs systèmes à la fois, et donc de calculer
-l'inverse en résolvant $AX = I_n$. Le traitement d'une
-matrice singulière (\cpp|std::optional| ou
-exception) reste à décider.
+\cpp|determinant()| et \cpp|inverse()| sont déclarées
+dans la classe mais pas encore écrites. La fonction
+\cpp|mnp::solve| utilise encore l'élimination de Gauss
+directe ; elle passera par \cpp|LuDecomposition| à la
+fin de l'étape 3.
 \end{codebox}
+
+\subsection{Mesures}
+
+Le banc d'essai \texttt{apps/bench\_solve.cpp} tire une
+matrice $A$ aléatoire $n \times n$ (coefficients dans
+$[-1, 1]$, graine fixe) et $K = 100$ seconds membres,
+puis compare :
+\begin{itemize}
+    \item \textbf{Gauss} : $K$ appels à \cpp|mnp::solve|,
+          soit $K$ éliminations complètes ;
+    \item \textbf{LU} : une décomposition, puis un seul
+          \cpp|resoudreMatrice(B)|.
+\end{itemize}
+Avec un seul second membre, les deux méthodes prennent
+le même temps (environ \qty{187}{\ms} pour $n = 1000$),
+puisqu'elles font le même travail.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[
+    width=0.85\textwidth,
+    height=7cm,
+    xlabel={taille $n$},
+    ylabel={temps (\si{\ms})},
+    xtick={100,200,300,500,750,1000},
+    xticklabels={100,200,300,500,750,1000},
+    legend style={at={(0.5,-0.22)}, anchor=north, draw=none},
+    legend cell align=left,
+    grid=major,
+    grid style={discret!25},
+    mark size=1.8pt,
+]
+\addplot[color=alerte, mark=*, thick]
+    table[x=n, y=gauss_ms, col sep=comma] {donnees/bench_lu.csv};
+\addlegendentry{Gauss, $K$ éliminations}
+\addplot[color=accent, mark=square*, thick]
+    table[x=n, y=lu_total_ms, col sep=comma] {donnees/bench_lu.csv};
+\addlegendentry{LU : décomposition $+$ \texttt{resoudreMatrice}}
+\addplot[color=methode, mark=triangle*, thick, dashed]
+    table[x=n, y=resoudre_matrice_ms, col sep=comma] {donnees/bench_lu.csv};
+\addlegendentry{\texttt{resoudreMatrice} seul}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Résoudre $K = 100$ systèmes de même matrice
+(build Release, mesure du 25 novembre,
+\texttt{bench\_solve --csv donnees/bench\_lu.csv}).}
+\label{fig-bench-lu}
+\end{figure}
+
+\begin{importantbox}
+Pour $n = 1000$ : \qty{18.6}{\s} pour Gauss, contre
+\qty{220}{\ms} pour LU, soit environ \textbf{85 fois}
+plus rapide. Sur l'échelle logarithmique de la
+\cref{fig-bench-lu}, la pente des courbes donne
+l'exposant : Gauss et la décomposition montent comme
+$n^3$, la résolution seule comme $n^2$. Au total, LU
+coûte environ $\frac{2}{3}n^3 + 2Kn^2$ opérations,
+contre $K \cdot \frac{2}{3}n^3$ pour Gauss.
+\end{importantbox}
+
+\begin{remark}
+\cpp|resoudreMatrice(B)| est environ $2{,}7$ fois plus
+rapide que $K$ appels à \cpp|resoudre(b)| (\qty{36}{\ms}
+contre \qty{95}{\ms} pour $n = 1000$), pour le même
+nombre d'opérations : seul l'ordre des boucles change,
+donc le nombre de fois où $L$ et $U$ sont relues en
+mémoire.
+\end{remark}
 
 \newpage

@@ -4,7 +4,7 @@
 
 namespace mnp {
 std::vector<double>
-LuDecomposition::resoudre(const std::vector<double> b) const {
+LuDecomposition::resoudre(const std::vector<double> &b) const {
   if (m_singuliere)
     throw std::domain_error(
         "Résolution impossible pour une matrice singuliere");
@@ -41,6 +41,7 @@ LuDecomposition::resoudre(const std::vector<double> b) const {
   return res;
 }
 
+// carnet: debutResoudreMatrice
 mnp::Matrix LuDecomposition::resoudreMatrice(const mnp::Matrix &b) const {
   if (m_singuliere)
     throw std::domain_error(
@@ -82,4 +83,5 @@ mnp::Matrix LuDecomposition::resoudreMatrice(const mnp::Matrix &b) const {
 
   return b_x;
 }
+// carnet: finResoudreMatrice
 } // namespace mnp
