@@ -22,7 +22,7 @@
 // (~(2/3)·n³) pour chaque b, alors que LU décompose A une seule fois puis ne
 // fait qu'une descente + remontée (~2n²) par b. Les résolutions sont mesurées
 // de deux façons : K appels à resoudre(b), qui relisent L et U K fois, et un
-// seul resoudreMatrice(B), qui lit chaque case de L et U une seule fois.
+// seul resoudre(B), qui lit chaque case de L et U une seule fois.
 // Temps en ms.
 #include <algorithm>
 #include <chrono>
@@ -180,7 +180,7 @@ int main(int argc, char *argv[]) {
             << " (temps de résolution sans la décomposition)\n"
             << std::setw(6) << "n" << std::setw(12) << "Gauss" << std::setw(12)
             << "décomp LU" << std::setw(14) << "K×resoudre" << std::setw(18)
-            << "resoudreMatrice" << std::setw(10) << "gain" << std::setw(12)
+            << "resoudre(B)" << std::setw(10) << "gain" << std::setw(12)
             << "LU total" << std::setw(12) << "vs Gauss" << std::setw(12)
             << "résidu G" << std::setw(12) << "résidu b" << std::setw(12)
             << "résidu B" << "\n";
@@ -232,7 +232,7 @@ int main(int argc, char *argv[]) {
 
       // ou tous les b d'un coup : chaque case de L et U lue une seule fois
       debut = std::chrono::steady_clock::now();
-      X = lu.resoudreMatrice(B);
+      X = lu.resoudre(B);
       const double ms_m = ms_depuis(debut);
 
       if (r == 0 || ms_g < gauss_ms)

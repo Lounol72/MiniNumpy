@@ -2,6 +2,7 @@
 
 #include "mnp/Matrix.hpp"
 #include "mnp/Precision.hpp"
+#include <initializer_list>
 #include <stdexcept>
 #include <vector>
 namespace mnp {
@@ -65,9 +66,14 @@ public:
   LuDecomposition &operator=(LuDecomposition &&) = delete;
 
   // Accesseur
-  double determinant() const;
   std::vector<double> resoudre(const std::vector<double> &b) const;
-  mnp::Matrix resoudreMatrice(const mnp::Matrix &b) const;
+  // Pour lu.resoudre({1, 2}) : sans cette surcharge, l'appel est ambigu entre
+  // vector<double> et Matrix(int, int) (voir Étape 3, section 11)
+  std::vector<double> resoudre(std::initializer_list<double> b) const {
+    return resoudre(std::vector<double>(b));
+  }
+  mnp::Matrix resoudre(const mnp::Matrix &b) const;
+  double determinant() const;
   mnp::Matrix inverse() const;
   bool estSinguliere() const { return m_singuliere; }
 

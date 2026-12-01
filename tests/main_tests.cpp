@@ -2,8 +2,8 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
-#include <numeric>
 #include <numbers>
+#include <numeric>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -764,7 +764,8 @@ TEST_CASE("Vecteur : ajouter") {
   v.push(2);
   CHECK(v == mnp::Vector({1.5, 2}));
 
-  // Après ajouter(), on reprend des itérateurs neufs : les anciens sont invalides
+  // Après ajouter(), on reprend des itérateurs neufs : les anciens sont
+  // invalides
   double somme = 0.0;
   for (double x : u)
     somme += x;
@@ -891,7 +892,8 @@ TEST_CASE("Matrice : ajouterColonne puis ajouterLigne") {
 }
 
 // ==========================================================================
-// Matrix : affectation (possible depuis que ligne et colonne ne sont plus const)
+// Matrix : affectation (possible depuis que ligne et colonne ne sont plus
+// const)
 // ==========================================================================
 
 TEST_CASE("Matrice : affectation a = b") {
@@ -1020,15 +1022,16 @@ TEST_CASE("LU : résolution matricielle AX = B") {
   mnp::Matrix a = fabriquer({{1, 2, 3}, {4, 5, 6}, {7, 8, 10}});
   mnp::LuDecomposition lu(a);
 
-  SUBCASE("chaque colonne de resoudreMatrice(B) = resoudre(b) sur cette colonne") {
+  SUBCASE(
+      "chaque colonne de resoudre(B) = resoudre(b) sur cette colonne") {
     // K = 2 ≠ n = 3 : vérifie que les boucles parcourent bien les K colonnes
     mnp::Matrix b = fabriquer({{5, 6}, {11, 15}, {19, 25}});
-    mnp::Matrix x = lu.resoudreMatrice(b);
+    mnp::Matrix x = lu.resoudre(b);
     REQUIRE(x.nbLignes() == 3);
     REQUIRE(x.nbColonne() == 2);
     for (int k = 0; k < 2; k++) {
-      std::vector<double> colonne = lu.resoudre(
-          std::vector<double>{b(0, k), b(1, k), b(2, k)});
+      std::vector<double> colonne =
+          lu.resoudre(std::vector<double>{b(0, k), b(1, k), b(2, k)});
       for (int i = 0; i < 3; i++) {
         CAPTURE(i);
         CAPTURE(k);
@@ -1045,13 +1048,13 @@ TEST_CASE("LU : résolution matricielle AX = B") {
   }
 
   SUBCASE("B = I donne l'inverse : A X = I") {
-    mnp::Matrix x = lu.resoudreMatrice(mnp::Matrix::identity(3));
+    mnp::Matrix x = lu.resoudre(mnp::Matrix::identity(3));
     CHECK((a * x).isIdentity());
   }
 
   SUBCASE("B avec plus de colonnes que de lignes (K = 4 > n)") {
     mnp::Matrix b = fabriquer({{5, 6, 1, 0}, {11, 15, 4, 0}, {19, 25, 7, 0}});
-    mnp::Matrix x = lu.resoudreMatrice(b);
+    mnp::Matrix x = lu.resoudre(b);
     CHECK(x(0, 2) == doctest::Approx(1)); // A·e0 = 1re colonne de A
     CHECK(x(1, 2) == doctest::Approx(0));
     CHECK(x(2, 2) == doctest::Approx(0));
@@ -1059,9 +1062,9 @@ TEST_CASE("LU : résolution matricielle AX = B") {
   }
 
   SUBCASE("erreurs") {
-    CHECK_THROWS_AS(lu.resoudreMatrice(mnp::Matrix(2, 1)), std::invalid_argument);
+    CHECK_THROWS_AS(lu.resoudre(mnp::Matrix(2, 1)), std::invalid_argument);
     mnp::LuDecomposition singuliere(fabriquer({{1, 2}, {2, 4}}));
-    CHECK_THROWS_AS(singuliere.resoudreMatrice(mnp::Matrix(2, 1)), std::domain_error);
+    CHECK_THROWS_AS(singuliere.resoudre(mnp::Matrix(2, 1)), std::domain_error);
   }
 }
 
@@ -1090,8 +1093,7 @@ TEST_CASE("Vecteur : fabriques zeros et ones") {
     CHECK(mnp::Vector::zeros(3).size() == 3);
   }
   SUBCASE("zeros + ones = ones") {
-    CHECK(mnp::Vector::zeros(5) + mnp::Vector::ones(5) ==
-          mnp::Vector::ones(5));
+    CHECK(mnp::Vector::zeros(5) + mnp::Vector::ones(5) == mnp::Vector::ones(5));
   }
   SUBCASE("taille négative refusée") {
     CHECK_THROWS_AS(mnp::Vector::zeros(-1), std::invalid_argument);
@@ -1126,9 +1128,7 @@ TEST_CASE("Matrice : fabriques zeros et ones") {
     CHECK(p.nbColonne() == 3);
     CHECK(std::all_of(p.begin(), p.end(), [](double x) { return x == 4.0; }));
   }
-  SUBCASE("1 × 1") {
-    CHECK(mnp::Matrix::ones(1, 1) == fabriquer({{1}}));
-  }
+  SUBCASE("1 × 1") { CHECK(mnp::Matrix::ones(1, 1) == fabriquer({{1}})); }
   SUBCASE("dimensions négatives refusées") {
     CHECK_THROWS_AS(mnp::Matrix::zeros(-1, 3), std::invalid_argument);
     CHECK_THROWS_AS(mnp::Matrix::zeros(2, -1), std::invalid_argument);

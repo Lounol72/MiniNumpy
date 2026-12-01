@@ -42,7 +42,7 @@ LuDecomposition::resoudre(const std::vector<double> &b) const {
 }
 
 // carnet: debutResoudreMatrice
-mnp::Matrix LuDecomposition::resoudreMatrice(const mnp::Matrix &b) const {
+mnp::Matrix LuDecomposition::resoudre(const mnp::Matrix &b) const {
   if (m_singuliere)
     throw std::domain_error(
         "Résolution impossible pour une matrice singuliere");
@@ -84,4 +84,17 @@ mnp::Matrix LuDecomposition::resoudreMatrice(const mnp::Matrix &b) const {
   return b_x;
 }
 // carnet: finResoudreMatrice
+
+double LuDecomposition::determinant() const {
+  if (m_singuliere)
+    return 0;
+  double det = 0;
+  double sum = m_mat(0, 0);
+  for (int i = 1; i < m_mat.nbLignes(); i++) {
+    sum += m_mat(i, i);
+  }
+  det = std::pow(-1.0, m_nbEchanges) * sum;
+  return det;
+}
+mnp::Matrix LuDecomposition::inverse() const { return m_mat; }
 } // namespace mnp
