@@ -12,9 +12,9 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 | --- | --- | --- |
 | 0 | Compiler à la main, Makefile, doctest | OK |
 | 1 | `Vector` : norme, produit scalaire, angle | OK |
-| 2 | `Matrix` : opérations, produit, transposée, affichage | OK (relecture en cours) |
+| 2 | `Matrix` : opérations, produit, transposée, affichage | OK |
 | 3 | Systèmes linéaires : Gauss avec pivot partiel, décomposition LU | OK |
-| 4 | Moindres carrés et régression | à venir |
+| 4 | Moindres carrés et régression | en cours |
 | 5 | Aléatoire et Monte Carlo | à venir |
 | 6 | Optimisation : descente de gradient, Newton | à venir |
 | 7 | Valeurs propres et ACP | à venir |

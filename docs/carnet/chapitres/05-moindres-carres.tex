@@ -1,0 +1,408 @@
+% =================================================
+% CHAPITRE 5 : MOINDRES CARRES ET REGRESSION
+% =================================================
+
+\chapter{Moindres carrés et régression}
+\label{chap-moindres-carres}
+
+\section{Le problème}
+
+On dispose de $n$ points $(x_1, y_1), \dots, (x_n, y_n)$
+mesurés, et on cherche une droite $y = ax + b$ qui les
+résume. Dès qu'il y a plus de deux points, il n'existe
+en général aucune droite qui passe par tous : le
+système
+\[
+    a x_i + b = y_i, \qquad i \in \{1, \dots, n\},
+\]
+a $n$ équations pour $2$ inconnues, et il n'a pas de
+solution. On cherche alors la droite qui en est « le
+plus près possible ».
+
+\begin{definition}[Résidu d'un point]
+Pour une droite $y = ax + b$, le \emph{résidu} du
+point $i$ est l'écart vertical
+\[
+    r_i = y_i - (a x_i + b).
+\]
+\end{definition}
+
+\begin{definition}[Moindres carrés]
+\label{def-moindres-carres}
+La droite des \emph{moindres carrés} est celle dont le
+couple $(a, b)$ minimise la somme des carrés des
+résidus :
+\[
+    S(a, b) = \sum_{i=1}^{n} r_i^2
+    = \sum_{i=1}^{n} \bigl(y_i - a x_i - b\bigr)^2.
+\]
+\end{definition}
+
+\begin{remark}
+Pourquoi des \emph{carrés} et pas des valeurs
+absolues ? Trois raisons :
+\begin{itemize}
+    \item un résidu positif et un résidu négatif ne
+          se compensent pas ;
+    \item $S$ est dérivable partout, ce qui permet de
+          trouver le minimum en annulant les dérivées ;
+    \item le minimum a une formule exacte, calculée
+          ci-dessous.
+\end{itemize}
+En contrepartie, un point très éloigné (une mesure
+aberrante) pèse beaucoup : son résidu compte au carré.
+\end{remark}
+
+\section{La droite de régression}
+
+\subsection{Moyennes, variance et covariance}
+
+On note
+\[
+    \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i,
+    \qquad
+    \bar{y} = \frac{1}{n}\sum_{i=1}^{n} y_i
+\]
+les moyennes des $x$ et des $y$.
+
+\begin{definition}[Sommes centrées]
+\[
+    S_{xx} = \sum_{i=1}^{n} (x_i - \bar{x})^2,
+    \qquad
+    S_{xy} = \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y}).
+\]
+$\frac{1}{n} S_{xx}$ est la \emph{variance} des $x$ :
+elle mesure leur dispersion autour de $\bar{x}$.
+$\frac{1}{n} S_{xy}$ est la \emph{covariance} de $x$
+et $y$ : elle est positive quand $y$ a tendance à
+monter avec $x$, négative quand il a tendance à
+descendre.
+\end{definition}
+
+\begin{remark}
+$S_{xx} = 0$ si et seulement si tous les $x_i$ sont
+égaux, puisque c'est une somme de carrés.
+\end{remark}
+
+\subsection{La formule}
+
+\begin{theorem}[Droite des moindres carrés]
+\label[theorem]{thm-droite-mc}
+Si les $x_i$ ne sont pas tous égaux, $S(a, b)$ a un
+unique minimum, atteint pour
+\[
+    a = \frac{S_{xy}}{S_{xx}},
+    \qquad
+    b = \bar{y} - a \bar{x}.
+\]
+\end{theorem}
+
+\begin{proof}
+$S$ est un polynôme de degré $2$ en $a$ et $b$. On
+annule ses deux dérivées partielles :
+\begin{align*}
+    \frac{\partial S}{\partial b}
+    &= -2 \sum_{i=1}^{n} (y_i - a x_i - b) = 0
+    &&\Longleftrightarrow\quad
+    b = \bar{y} - a \bar{x}, \\
+    \frac{\partial S}{\partial a}
+    &= -2 \sum_{i=1}^{n} x_i (y_i - a x_i - b) = 0.
+\end{align*}
+La première équation donne $b$ en divisant par $n$. On
+remplace $b$ dans la seconde : $y_i - a x_i - b$
+devient $(y_i - \bar{y}) - a (x_i - \bar{x})$, donc
+\[
+    \sum_{i=1}^{n} x_i \bigl[(y_i - \bar{y}) - a (x_i - \bar{x})\bigr] = 0.
+\]
+Comme $\sum_i (y_i - \bar{y}) = 0$ et
+$\sum_i (x_i - \bar{x}) = 0$, on peut remplacer le
+facteur $x_i$ par $x_i - \bar{x}$ sans changer la
+somme. Il reste $S_{xy} - a\, S_{xx} = 0$, d'où
+$a = S_{xy} / S_{xx}$, qui existe car $S_{xx} \neq 0$.
+Ce point critique est un minimum : $S \ge 0$ est une
+fonction convexe de $(a, b)$ (somme de carrés de
+fonctions affines).
+\end{proof}
+
+\begin{importantbox}
+\begin{itemize}
+    \item La droite passe toujours par le point moyen
+          $(\bar{x}, \bar{y})$ : c'est la relation
+          $b = \bar{y} - a\bar{x}$.
+    \item La somme des résidus est nulle : c'est
+          l'équation $\frac{\partial S}{\partial b} = 0$.
+    \item La pente est « covariance sur variance » :
+          son signe est celui de la covariance.
+\end{itemize}
+\end{importantbox}
+
+\subsection{Les cas sans réponse}
+
+\begin{itemize}
+    \item \textbf{Un seul point.} Toutes les droites
+          qui passent par ce point donnent $S = 0$ :
+          il y a une infinité de minimums.
+    \item \textbf{Tous les $x$ égaux.} Les points sont
+          sur une droite \emph{verticale}
+          $x = x_1$, qui n'a pas d'équation de la forme
+          $y = ax + b$. Dans la formule, $S_{xx} = 0$
+          et la division est impossible.
+\end{itemize}
+Dans ces deux cas, MiniNumpy lève une exception plutôt
+que de renvoyer une droite inventée.
+
+\section{Forme matricielle}
+\label{sec-mc-matrices}
+
+On range les inconnues dans
+$\vect{\theta} = (a, b)^\top$ et on écrit le système
+« impossible » $a x_i + b = y_i$ avec des matrices :
+\[
+    A =
+    \begin{pmatrix}
+        x_1 & 1 \\
+        x_2 & 1 \\
+        \vdots & \vdots \\
+        x_n & 1
+    \end{pmatrix}
+    \in \R^{n \times 2},
+    \qquad
+    \vect{y} =
+    \begin{pmatrix} y_1 \\ \vdots \\ y_n \end{pmatrix},
+    \qquad
+    A \vect{\theta} \approx \vect{y}.
+\]
+Le vecteur des résidus est
+$\vect{r} = \vect{y} - A\vect{\theta}$, et
+$S = \norm{\vect{r}}^2$.
+
+\begin{theorem}[Équations normales]
+\label[theorem]{thm-equations-normales}
+$\vect{\theta}$ minimise $\norm{\vect{y} - A\vect{\theta}}^2$
+si et seulement si
+\[
+    A^\top A \, \vect{\theta} = A^\top \vect{y}.
+\]
+\end{theorem}
+
+Pour la droite, ce système $2 \times 2$ s'écrit
+\[
+    \begin{pmatrix}
+        \sum x_i^2 & \sum x_i \\
+        \sum x_i & n
+    \end{pmatrix}
+    \begin{pmatrix} a \\ b \end{pmatrix}
+    =
+    \begin{pmatrix} \sum x_i y_i \\ \sum y_i \end{pmatrix},
+\]
+et ses deux lignes sont exactement les deux dérivées
+partielles annulées dans la preuve du
+\cref{thm-droite-mc}. Son déterminant vaut
+\[
+    n \sum x_i^2 - \Bigl(\sum x_i\Bigr)^2 = n\, S_{xx} :
+\]
+la matrice $A^\top A$ est singulière exactement quand
+tous les $x$ sont égaux. On retrouve le cas de la
+droite verticale.
+
+\begin{remark}
+L'intérêt de la forme matricielle est qu'elle ne
+dépend pas de la forme du modèle, seulement de
+$A$. Pour une parabole $y = a x^2 + bx + c$, il suffit
+de prendre les colonnes $(x_i^2, x_i, 1)$ ; pour
+expliquer $y$ par plusieurs variables, une colonne par
+variable. Dans tous les cas, on résout le système
+carré $A^\top A \vect{\theta} = A^\top \vect{y}$ avec
+la décomposition LU du \cref{chap-systemes}. MiniNumpy
+ne propose pour l'instant que la droite.
+\end{remark}
+
+\begin{importantbox}
+On a $\kappa(A^\top A) = \kappa(A)^2$ : former
+$A^\top A$ \emph{double} le nombre de chiffres perdus
+(voir la section sur le conditionnement du
+\cref{chap-systemes}). Quand $A$ est mal conditionnée,
+on passe par d'autres méthodes (décomposition $QR$)
+qui travaillent directement sur $A$.
+\end{importantbox}
+
+\section{Précision numérique}
+\label{sec-mc-precision}
+
+\subsection{La formule à éviter}
+
+En développant $S_{xx}$, on obtient une formule en
+une seule passe sur les données :
+\[
+    \frac{1}{n} S_{xx} = \overline{x^2} - \bar{x}^2,
+    \qquad
+    \frac{1}{n} S_{xy} = \overline{xy} - \bar{x}\,\bar{y}.
+\]
+Elle est juste mathématiquement, mais fausse en
+\cpp|double| quand les $x$ sont grands devant leur
+dispersion. Pour $x$ autour de $10^9$, $\overline{x^2}$
+et $\bar{x}^2$ valent environ $10^{18}$, et un
+\cpp|double| ne garde que 16 chiffres significatifs :
+leur différence, de l'ordre de quelques unités, est
+noyée dans l'arrondi. C'est une \emph{élimination
+catastrophique}, la soustraction de deux nombres
+presque égaux.
+
+\begin{example}[Mesure]
+\label[example]{ex-mc-cancellation}
+Cinq points $x_i = x_0 + i$ ($i = 0, \dots, 4$) et
+$y_i = 2 x_i + 1 \pm 0{,}1$ (bruit alterné). Décaler
+les $x$ ne change pas la pente, qui vaut exactement
+$2$ :
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+    \toprule
+    $x_0$ & $\overline{x^2} - \bar{x}^2$ & deux passes \\
+    \midrule
+    $10^6$ & $2{,}000\,122$ & $2$ \\
+    $10^9$ & division par $0$ & $2$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Pour $x_0 = 10^9$, la variance calculée vaut
+exactement $0$ : la fonction croirait à une droite
+verticale.
+\end{example}
+
+\begin{methodbox}
+Calculer en \textbf{deux passes} :
+\begin{enumerate}
+    \item une boucle pour $\bar{x}$ et $\bar{y}$ ;
+    \item une boucle pour les sommes centrées
+          $S_{xx}$ et $S_{xy}$.
+\end{enumerate}
+Les écarts $x_i - \bar{x}$ sont petits et exacts (ou
+presque) : on ne soustrait plus de grands nombres.
+\end{methodbox}
+
+\subsection{Quand dire « tous les $x$ sont égaux » ?}
+
+Tester $S_{xx} = 0$ exactement ne suffit pas : si tous
+les $x_i$ valent $0{,}1$, la moyenne calculée peut
+différer de $0{,}1$ d'un arrondi, et $S_{xx}$ vaut
+alors un tout petit nombre non nul. La pente
+$S_{xy} / S_{xx}$ serait énorme et n'aurait aucun sens.
+
+Un seuil absolu ne marche pas non plus, car $S_{xx}$
+dépend de l'échelle des données : avec
+$x = 0$, $10^{-4}$, $2 \cdot 10^{-4}$, on a
+$S_{xx} = 2 \cdot 10^{-8}$, et un seuil fixe de
+$10^{-6}$ déclarerait verticale une vraie droite.
+
+On compare donc $S_{xx}$ à la taille des $x$, avec le
+rapport $S_{xx} / \sum x_i^2$ :
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+    \toprule
+    Données & $S_{xx} / \sum x_i^2$ \\
+    \midrule
+    $x = 10^9 + i$ (une vraie droite) & $2 \cdot 10^{-18}$ \\
+    $x$ égaux, à un arrondi près & $9 \cdot 10^{-33}$ \\
+    $x$ exactement égaux & $0$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Si les $x$ sont égaux, chaque écart $x_i - \bar{x}$ ne
+vient que de l'arrondi, de l'ordre de
+$\varepsilon \abs{x_i}$ avec
+$\varepsilon \approx 2{,}2 \cdot 10^{-16}$. Au carré,
+le rapport est de l'ordre de
+$\varepsilon^2 \approx 5 \cdot 10^{-32}$. MiniNumpy
+prend le seuil $10^{-24}$
+(\cpp|PRECISION_MOINDRE_CARRE|), entre les deux : les
+$x$ sont considérés égaux quand leur dispersion relative
+est sous $10^{-12}$.
+
+\section{Exemple calculé à la main}
+
+\begin{example}[Trois points]
+\label[example]{ex-mc-trois-points}
+Les points $(0, 0)$, $(1, 1)$ et $(2, 1)$.
+\begin{itemize}
+    \item Moyennes :
+          $\bar{x} = \frac{0 + 1 + 2}{3} = 1$,
+          $\bar{y} = \frac{0 + 1 + 1}{3} = \frac{2}{3}$.
+    \item Écarts : $x_i - \bar{x} = (-1, 0, 1)$ et
+          $y_i - \bar{y} = (-\frac{2}{3}, \frac{1}{3}, \frac{1}{3})$.
+    \item Sommes centrées :
+          $S_{xx} = 1 + 0 + 1 = 2$ et
+          $S_{xy} = \frac{2}{3} + 0 + \frac{1}{3} = 1$.
+    \item Droite : $a = \frac{1}{2}$ et
+          $b = \frac{2}{3} - \frac{1}{2} \times 1 = \frac{1}{6}$.
+\end{itemize}
+Les valeurs prédites $a x_i + b$ sont
+$\frac{1}{6}$, $\frac{2}{3}$, $\frac{7}{6}$, donc les
+résidus valent $-\frac{1}{6}$, $\frac{1}{3}$,
+$-\frac{1}{6}$. Leur somme est bien nulle, et
+$S = \frac{1}{36} + \frac{4}{36} + \frac{1}{36} = \frac{1}{6}$.
+
+Vérification avec les équations normales :
+$\sum x_i^2 = 5$, $\sum x_i = 3$, $\sum x_i y_i = 3$,
+$\sum y_i = 2$, d'où
+\[
+    \begin{cases}
+        5a + 3b = 3 \\
+        3a + 3b = 2
+    \end{cases}
+    \quad\Longrightarrow\quad
+    2a = 1, \quad a = \frac{1}{2}, \quad
+    b = \frac{2 - \frac{3}{2}}{3} = \frac{1}{6}.
+\]
+\end{example}
+
+\section{Utilité dans le projet}
+
+La régression linéaire est le plus petit réseau de
+neurones possible : un seul neurone, une seule entrée,
+pas de fonction d'activation. Sa sortie est
+$a x + b$, avec un poids $a$ et un biais $b$, et
+$\frac{1}{n} S(a, b)$ est l'\emph{erreur quadratique
+moyenne}, la fonction de perte de NNFS~\cite{nnfs}
+pour la régression.
+
+La différence est dans la méthode : ici, on obtient le
+minimum d'un coup par une formule ; un réseau, lui, le
+cherche pas à pas par descente de gradient (étape 6),
+parce que ses couches et ses activations ne donnent pas
+de formule exacte. Ce chapitre fournira donc un test :
+une descente de gradient sur ce neurone doit retrouver
+les $a$ et $b$ du \cref{thm-droite-mc}.
+
+\section{Implémentation}
+\label{sec-mc-implementation}
+
+\begin{codebox}
+\cpp|mnp::regressionLineaire| (déclarée dans
+\texttt{include/mnp/Linalg.hpp}) reçoit une matrice
+de points, une ligne par point : la colonne $0$
+contient les $x$, la colonne $1$ les $y$. Elle
+renvoie le vecteur $\{a, b\}$.
+\begin{itemize}
+    \item Deux passes, comme dans la
+          \cref{sec-mc-precision}.
+    \item Une \cpp|std::domain_error| s'il n'y a pas
+          exactement $2$ colonnes, s'il y a moins de
+          $2$ points, ou si les $x$ sont égaux au sens
+          du seuil relatif.
+\end{itemize}
+Les tests (\texttt{tests/test\_linalg.cpp}) reprennent
+l'\cref{ex-mc-trois-points}, la mesure de
+l'\cref{ex-mc-cancellation} avec $x_0 = 10^9$, des $x$
+très rapprochés qui ne doivent pas lever d'exception,
+et chacun des cas d'erreur.
+\end{codebox}
+
+\lstinputlisting[
+language=C++,
+caption=Régression linéaire (\texttt{src/Linalg.cpp}),
+linerange=debutRegression-finRegression,
+numbers=left,
+breaklines=true
+]{../../src/Linalg.cpp}
+
+\newpage

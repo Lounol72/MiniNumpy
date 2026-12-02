@@ -58,3 +58,40 @@ std::vector<double> mnp::remontee(const mnp::Matrix &m) {
 
   return res;
 }
+
+// carnet: debutRegression
+std::vector<double> mnp::regressionLineaire(const mnp::Matrix &m) {
+  // 2 colonnes (x, y) et au moins 2 points : par un seul point passent une
+  // infinité de droites
+  if (m.nbColonne() != 2 || m.nbLignes() < 2) {
+    throw std::domain_error("Calculer les moindres carrés est impossible avec "
+                            "cette matrice de points");
+  }
+  // Calcul des moyennes
+  double moy_x = 0, moy_y = 0;
+  for (int i = 0; i < m.nbLignes(); i++) {
+    moy_x += m(i, 0);
+    moy_y += m(i, 1);
+  }
+  moy_x /= m.nbLignes();
+  moy_y /= m.nbLignes();
+  // Sommes centrées : covariance de x et y, variance de x
+  double cov_xy = 0, var_x = 0, sum_x2 = 0;
+  for (int i = 0; i < m.nbLignes(); i++) {
+    cov_xy += (m(i, 0) - moy_x) * (m(i, 1) - moy_y);
+    var_x += (m(i, 0) - moy_x) * (m(i, 0) - moy_x);
+    sum_x2 += m(i, 0) * m(i, 0);
+  }
+  if (var_x <= PRECISION_MOINDRE_CARRE * sum_x2) {
+    throw std::domain_error("Fonction verticale");
+  }
+  double a = cov_xy / var_x;
+  return std::vector<double>({a, moy_y - a * moy_x});
+}
+// carnet: finRegression
+
+std::vector<double> mnp::moindresCarres(const mnp::Matrix &m,
+                                        const std::vector<double> &v) {
+  mnp::Matrix aT = m.transpose();
+  return mnp::solve(aT * m, (aT * v).getColonne(0));
+}

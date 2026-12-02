@@ -1,8 +1,8 @@
 #include "mnp/LuDecomposition.hpp"
 #include "mnp/Matrix.hpp"
+#include <cmath>
 #include <stdexcept>
 #include <vector>
-#include <cmath>
 
 namespace mnp {
 std::vector<double>
