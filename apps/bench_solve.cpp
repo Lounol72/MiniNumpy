@@ -1,4 +1,6 @@
-// Banc d'essai de mnp::solve (Gauss) et de mnp::LuDecomposition (étape 3).
+// Banc d'essai : élimination de Gauss directe (mnp::pivotDeGauss +
+// mnp::remontee) contre mnp::LuDecomposition (étape 3). mnp::solve passe
+// maintenant par LU : on ne l'utilise pas ici, sinon on comparerait LU à LU.
 //
 // Usage : ./bench_solve [-k K] [--csv fichier] [n1 n2 ...]
 //         (par défaut : K = 100, n = 200 500 1000)
@@ -10,15 +12,15 @@
 //
 // Pour chaque n : une matrice aléatoire n × n et un second membre b, tirés
 // avec une graine fixe (mêmes données à chaque lancement, donc mesures
-// comparables d'une version de solve à l'autre). solve est lancé plusieurs
+// comparables d'une version à l'autre). Chaque méthode est lancée plusieurs
 // fois et on garde le temps le plus court : c'est le moins perturbé par le
 // reste du système.
 //
-// Premier tableau : un seul b. Gauss (solve) contre LU (décomposition +
+// Premier tableau : un seul b. Gauss (gauss) contre LU (décomposition +
 // resoudre) : les deux font ~(2/3)·n³ opérations, les temps doivent être proches.
 //
 // Deuxième tableau : la même A avec K seconds membres différents (K = 100 par
-// défaut). C'est le cas où LU doit gagner : solve refait toute l'élimination
+// défaut). C'est le cas où LU doit gagner : Gauss refait toute l'élimination
 // (~(2/3)·n³) pour chaque b, alors que LU décompose A une seule fois puis ne
 // fait qu'une descente + remontée (~2n²) par b. Les résolutions sont mesurées
 // de deux façons : K appels à resoudre(b), qui relisent L et U K fois, et un
@@ -56,6 +58,15 @@ struct Systeme {
   mnp::Matrix A;
   std::vector<double> b;
 };
+
+/// Élimination de Gauss directe sur la matrice augmentée [A | b], puis
+/// remontée : ce que faisait mnp::solve avant de passer par LU
+std::vector<double> gauss(const mnp::Matrix &A, const std::vector<double> &b) {
+  mnp::Matrix augmentee = A;
+  augmentee.ajouterColonne(mnp::Vector(b));
+  mnp::pivotDeGauss(augmentee);
+  return mnp::remontee(augmentee);
+}
 
 /// Matrice et second membre aléatoires, coefficients uniformes dans [-1, 1]
 Systeme systeme_aleatoire(int n, std::mt19937 &rng) {
@@ -146,7 +157,7 @@ int main(int argc, char *argv[]) {
     std::vector<double> x_gauss, x_lu;
     for (int r = 0; r < repetitions(n); r++) {
       auto debut = std::chrono::steady_clock::now();
-      x_gauss = mnp::solve(s.A, s.b);
+      x_gauss = gauss(s.A, s.b);
       const double ms_g = ms_depuis(debut);
 
       debut = std::chrono::steady_clock::now();
@@ -216,7 +227,7 @@ int main(int argc, char *argv[]) {
       // Gauss : une élimination complète par b
       auto debut = std::chrono::steady_clock::now();
       for (int k = 0; k < K; k++)
-        xs_gauss[k] = mnp::solve(s.A, bs[k]);
+        xs_gauss[k] = gauss(s.A, bs[k]);
       const double ms_g = ms_depuis(debut);
 
       // LU : A décomposée une seule fois

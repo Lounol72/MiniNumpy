@@ -650,7 +650,7 @@ breaklines=true
 diagonale de $L$ vaut $1$ et n'est pas stockée), et la
 remontée divise par les pivots de $U$.
 
-\cpp|resoudreMatrice(B)| résout $AX = B$ pour une
+La surcharge \cpp|resoudre(B)| résout $AX = B$ pour une
 matrice $B$ de taille $n \times K$, c'est-à-dire $K$
 systèmes d'un coup. La boucle sur les $K$ seconds
 membres est \textbf{la plus intérieure} : chaque
@@ -659,8 +659,7 @@ puis appliqué à toute une ligne de $B$, rangée de
 façon contiguë en mémoire. C'est la même idée que
 l'ordre $i, k, j$ du produit matriciel
 (\cref{sec-matrices-implementation}). Le calcul se fait
-sur place dans une copie de $B$, et l'inverse en
-découlera avec $B = I_n$.
+sur place dans une copie de $B$.
 
 \lstinputlisting[
 language=C++,
@@ -670,12 +669,40 @@ numbers=left,
 breaklines=true
 ]{../../src/LuDecomposition.cpp}
 
+\subsection{Déterminant et inverse}
+
+Les deux se lisent directement dans la décomposition
+(\cref{sec-lu}). \cpp|determinant()| fait le produit
+des pivots, stockés sur la diagonale de \cpp|m_mat|, et
+le multiplie par $(-1)^s$ grâce à \cpp|m_nbEchanges| ;
+une matrice singulière donne $0$. \cpp|inverse()| n'a
+rien de nouveau : c'est \cpp|resoudre(B)| avec
+$B = I_n$. La permutation $P$ est appliquée à l'intérieur
+de \cpp|resoudre|, il ne faut donc pas passer $P$
+soi-même.
+
+\lstinputlisting[
+language=C++,
+caption={Déterminant et inverse (\texttt{src/LuDecomposition.cpp})},
+linerange=debutDeterminantInverse-finDeterminantInverse,
+numbers=left,
+breaklines=true
+]{../../src/LuDecomposition.cpp}
+
+\cpp|Matrix::determinant()| délègue à
+\cpp|LuDecomposition|. L'\cpp|#include| est dans
+\texttt{Matrix.cpp} et pas dans \texttt{Matrix.hpp} :
+\texttt{LuDecomposition.hpp} inclut déjà
+\texttt{Matrix.hpp}, et l'inclure dans l'en-tête
+créerait un cycle.
+
 \begin{codebox}
-\cpp|determinant()| et \cpp|inverse()| sont déclarées
-dans la classe mais pas encore écrites. La fonction
-\cpp|mnp::solve| utilise encore l'élimination de Gauss
-directe ; elle passera par \cpp|LuDecomposition| à la
-fin de l'étape 3.
+\cpp|mnp::solve| passe lui aussi par la décomposition :
+\cpp|LuDecomposition(m).resoudre(v)|. L'objet est
+temporaire, l'appelant ne voit jamais $L$ ni $U$.
+L'élimination de Gauss directe reste disponible avec
+\cpp|mnp::pivotDeGauss| et \cpp|mnp::remontee|, comme
+référence.
 \end{codebox}
 
 \subsection{Mesures}
@@ -685,10 +712,10 @@ matrice $A$ aléatoire $n \times n$ (coefficients dans
 $[-1, 1]$, graine fixe) et $K = 100$ seconds membres,
 puis compare :
 \begin{itemize}
-    \item \textbf{Gauss} : $K$ appels à \cpp|mnp::solve|,
+    \item \textbf{Gauss} : $K$ appels à \cpp|mnp::solve|, qui faisait alors l'élimination directe,
           soit $K$ éliminations complètes ;
     \item \textbf{LU} : une décomposition, puis un seul
-          \cpp|resoudreMatrice(B)|.
+          \cpp|resoudre(B)|.
 \end{itemize}
 Avec un seul second membre, les deux méthodes prennent
 le même temps (environ \qty{187}{\ms} pour $n = 1000$),
@@ -715,10 +742,10 @@ puisqu'elles font le même travail.
 \addlegendentry{Gauss, $K$ éliminations}
 \addplot[color=accent, mark=square*, thick]
     table[x=n, y=lu_total_ms, col sep=comma] {donnees/bench_lu.csv};
-\addlegendentry{LU : décomposition $+$ \texttt{resoudreMatrice}}
+\addlegendentry{LU : décomposition $+$ \texttt{resoudre(B)}}
 \addplot[color=methode, mark=triangle*, thick, dashed]
     table[x=n, y=resoudre_matrice_ms, col sep=comma] {donnees/bench_lu.csv};
-\addlegendentry{\texttt{resoudreMatrice} seul}
+\addlegendentry{\texttt{resoudre(B)} seul}
 \end{loglogaxis}
 \end{tikzpicture}
 \caption{Résoudre $K = 100$ systèmes de même matrice
@@ -739,7 +766,7 @@ contre $K \cdot \frac{2}{3}n^3$ pour Gauss.
 \end{importantbox}
 
 \begin{remark}
-\cpp|resoudreMatrice(B)| est environ $2{,}7$ fois plus
+\cpp|resoudre(B)| est environ $2{,}7$ fois plus
 rapide que $K$ appels à \cpp|resoudre(b)| (\qty{36}{\ms}
 contre \qty{95}{\ms} pour $n = 1000$), pour le même
 nombre d'opérations : seul l'ordre des boucles change,

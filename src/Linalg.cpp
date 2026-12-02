@@ -1,4 +1,5 @@
 #include "mnp/Linalg.hpp"
+#include "mnp/LuDecomposition.hpp"
 #include "mnp/Matrix.hpp"
 #include "mnp/Precision.hpp"
 #include <cmath>
@@ -8,17 +9,7 @@
 
 std::vector<double> mnp::solve(const mnp::Matrix &m,
                                const std::vector<double> &v) {
-  if (!m.isSquare() || (m.nbLignes() != static_cast<int>(v.size())))
-    throw std::invalid_argument("");
-  // Copie des paramètres
-  mnp::Matrix m_x = m;
-  m_x.ajouterColonne(mnp::Vector(v));
-
-  // Pivot de Gauss sur la matrice m_x
-  mnp::pivotDeGauss(m_x);
-
-  // La remontée
-  return mnp::remontee(m_x);
+  return mnp::LuDecomposition(m).resoudre(v);
 }
 
 void mnp::pivotDeGauss(mnp::Matrix &m_x) {

@@ -662,4 +662,21 @@ TEST_CASE("Matrice : fabriques zeros et ones") {
   }
 }
 
+// Matrix::determinant délègue à LuDecomposition : les cas détaillés sont
+// dans test_lu.cpp, ici on vérifie seulement le branchement
+TEST_CASE("Matrice : déterminant") {
+  SUBCASE("2 × 2 connue") {
+    CHECK(fabriquer({{1, 2}, {3, 4}}).determinant() == doctest::Approx(-2));
+  }
+  SUBCASE("échange de lignes : le signe change") {
+    CHECK(fabriquer({{0, 1}, {1, 0}}).determinant() == doctest::Approx(-1));
+  }
+  SUBCASE("singulière : 0") {
+    CHECK(fabriquer({{1, 2}, {2, 4}}).determinant() == doctest::Approx(0));
+  }
+  SUBCASE("non carrée refusée") {
+    CHECK_THROWS_AS(mnp::Matrix(2, 3).determinant(), std::invalid_argument);
+  }
+}
+
 } // TEST_SUITE("Matrix")

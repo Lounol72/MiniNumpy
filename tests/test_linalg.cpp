@@ -1,4 +1,4 @@
-// Tests : mnp::solve (Gauss)
+// Tests : mnp::solve (par LU) et mnp::pivotDeGauss (élimination directe)
 #include "outils.hpp"
 
 TEST_SUITE("Linalg") {

@@ -1,6 +1,8 @@
 #include "mnp/LuDecomposition.hpp"
+#include "mnp/Matrix.hpp"
 #include <stdexcept>
 #include <vector>
+#include <cmath>
 
 namespace mnp {
 std::vector<double>
@@ -85,6 +87,7 @@ mnp::Matrix LuDecomposition::resoudre(const mnp::Matrix &b) const {
 }
 // carnet: finResoudreMatrice
 
+// carnet: debutDeterminantInverse
 double LuDecomposition::determinant() const {
   if (m_singuliere || m_mat.isZero())
     return 0;
@@ -96,5 +99,8 @@ double LuDecomposition::determinant() const {
   det = std::pow(-1.0, m_nbEchanges) * prod;
   return det;
 }
-mnp::Matrix LuDecomposition::inverse() const { return m_mat; }
+mnp::Matrix LuDecomposition::inverse() const {
+  return resoudre(mnp::Matrix::identity(m_mat.nbLignes()));
+}
+// carnet: finDeterminantInverse
 } // namespace mnp

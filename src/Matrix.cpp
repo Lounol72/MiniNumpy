@@ -1,5 +1,6 @@
 #include "mnp/Matrix.hpp"
 
+#include "mnp/LuDecomposition.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -125,8 +126,8 @@ Matrix &Matrix::ajouterLigne(const mnp::Vector &v) {
 }
 
 double Matrix::determinant() const {
-  // TODO: Utiliser le pivot de gauss pour obtenir le déterminant
-  return 0.0;
+  mnp::LuDecomposition luDecomp(*this);
+  return luDecomp.determinant();
 }
 
 double &Matrix::at(int i, int j) {

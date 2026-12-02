@@ -13,7 +13,7 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 | 0 | Compiler à la main, Makefile, doctest | OK |
 | 1 | `Vector` : norme, produit scalaire, angle | OK |
 | 2 | `Matrix` : opérations, produit, transposée, affichage | OK (relecture en cours) |
-| 3 | Systèmes linéaires : Gauss avec pivot partiel, décomposition LU | en cours |
+| 3 | Systèmes linéaires : Gauss avec pivot partiel, décomposition LU | OK |
 | 4 | Moindres carrés et régression | à venir |
 | 5 | Aléatoire et Monte Carlo | à venir |
 | 6 | Optimisation : descente de gradient, Newton | à venir |
@@ -21,12 +21,12 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 | 8 | Différentiation automatique | à venir |
 | 9 | Projet final : le réseau de neurones de NNFS sur Fashion-MNIST | à venir |
 
-À l'étape 3, ce qui marche déjà :
+Ce que fait l'étape 3 :
 
-- `mnp::solve` : élimination de Gauss avec pivot partiel
-- `mnp::LuDecomposition` : décomposition PA = LU, `resoudre(b)` et `resoudreMatrice(B)` pour plusieurs seconds membres
-
-Il reste à écrire `determinant()` et `inverse()` à partir de LU.
+- `mnp::solve` : résout Ax = b en passant par `LuDecomposition`
+- `mnp::pivotDeGauss` et `mnp::remontee` : l'élimination de Gauss directe, gardée comme référence
+- `mnp::LuDecomposition` : décomposition PA = LU, `resoudre(b)` pour un second membre et `resoudre(B)` pour plusieurs
+- `determinant()` et `inverse()` à partir de LU, et `Matrix::determinant()` qui passe par `LuDecomposition`
 
 ## Compiler
 
