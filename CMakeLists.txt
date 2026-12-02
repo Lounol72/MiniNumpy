@@ -51,14 +51,12 @@ foreach(FICHIER IN LISTS EXECS)
   target_link_libraries(${EXEC} PRIVATE mnp)
 endforeach()
 
-foreach(FICHIER IN LISTS TESTS)
-  get_filename_component(EXEC ${FICHIER} NAME_WE)
-  add_executable(${EXEC} ${FICHIER})
-  message(STATUS "fichier=${FICHIER}  exec=${EXEC}")
-  target_link_libraries(${EXEC} PRIVATE mnp)
-  target_link_libraries(${EXEC} PRIVATE doctest)
-  add_test(NAME ${EXEC} COMMAND ${EXEC})
-endforeach()
+# Tous les tests/*.cpp forment UN SEUL exécutable : main() est dans
+# tests/main.cpp (DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN), un fichier par thème.
+# Un seul thème : ./main_tests -ts="LU"
+add_executable(main_tests ${TESTS})
+target_link_libraries(main_tests PRIVATE mnp doctest)
+add_test(NAME main_tests COMMAND main_tests)
 
 #==========================================================
 # Macros

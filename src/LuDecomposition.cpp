@@ -86,14 +86,14 @@ mnp::Matrix LuDecomposition::resoudre(const mnp::Matrix &b) const {
 // carnet: finResoudreMatrice
 
 double LuDecomposition::determinant() const {
-  if (m_singuliere)
+  if (m_singuliere || m_mat.isZero())
     return 0;
   double det = 0;
-  double sum = m_mat(0, 0);
+  double prod = m_mat(0, 0);
   for (int i = 1; i < m_mat.nbLignes(); i++) {
-    sum += m_mat(i, i);
+    prod *= m_mat(i, i);
   }
-  det = std::pow(-1.0, m_nbEchanges) * sum;
+  det = std::pow(-1.0, m_nbEchanges) * prod;
   return det;
 }
 mnp::Matrix LuDecomposition::inverse() const { return m_mat; }
