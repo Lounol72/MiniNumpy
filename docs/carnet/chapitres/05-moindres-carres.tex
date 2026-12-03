@@ -213,8 +213,9 @@ de prendre les colonnes $(x_i^2, x_i, 1)$ ; pour
 expliquer $y$ par plusieurs variables, une colonne par
 variable. Dans tous les cas, on résout le système
 carré $A^\top A \vect{\theta} = A^\top \vect{y}$ avec
-la décomposition LU du \cref{chap-systemes}. MiniNumpy
-ne propose pour l'instant que la droite.
+la décomposition LU du \cref{chap-systemes}. C'est ce
+que fait \cpp|mnp::moindresCarres| : l'appelant construit
+$A$, la fonction résout les équations normales.
 \end{remark}
 
 \begin{importantbox}

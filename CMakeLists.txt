@@ -47,7 +47,6 @@ target_link_libraries(mnp PUBLIC TBB::tbb)
 foreach(FICHIER IN LISTS EXECS)
   get_filename_component(EXEC ${FICHIER} NAME_WE)
   add_executable(${EXEC} ${FICHIER})
-  message(STATUS "fichier=${FICHIER}  exec=${EXEC}")
   target_link_libraries(${EXEC} PRIVATE mnp)
 endforeach()
 
@@ -69,3 +68,37 @@ COMMENT "Exécution de la tâche : ${TARGET_NAME}"
 VERBATIM
   )
 endmacro()
+
+#==========================================================
+# Hot reload (entr) : recompile et relance à chaque sauvegarde
+#   cmake --build <build> --target hot_test
+#   cmake --build <build> --target hot_<app>   (ex. hot_main_linalg)
+# Ctrl+C pour arrêter, Espace pour forcer, q pour quitter.
+# Un nouveau fichier n'est pas surveillé : relancer la cible.
+#==========================================================
+find_program(ENTR entr)
+if(ENTR)
+  set(HOT_WATCH
+      "find ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/apps ${CMAKE_SOURCE_DIR}/tests -type f")
+
+  add_custom_target(hot_test
+    COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target main_tests && ${CMAKE_BINARY_DIR}/main_tests'"
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    COMMENT "Hot reload : main_tests (Ctrl+C pour arrêter)"
+    USES_TERMINAL
+    VERBATIM
+  )
+
+  foreach(FICHIER IN LISTS EXECS)
+    get_filename_component(EXEC ${FICHIER} NAME_WE)
+    add_custom_target(hot_${EXEC}
+      COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${EXEC} && ${CMAKE_BINARY_DIR}/${EXEC}'"
+      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+      COMMENT "Hot reload : ${EXEC} (Ctrl+C pour arrêter)"
+      USES_TERMINAL
+      VERBATIM
+    )
+  endforeach()
+else()
+  message(STATUS "entr introuvable : cibles hot_* désactivées")
+endif()

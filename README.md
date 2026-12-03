@@ -14,7 +14,7 @@ Le projet avance par étapes. Chaque étape ajoute une notion de maths, une noti
 | 1 | `Vector` : norme, produit scalaire, angle | OK |
 | 2 | `Matrix` : opérations, produit, transposée, affichage | OK |
 | 3 | Systèmes linéaires : Gauss avec pivot partiel, décomposition LU | OK |
-| 4 | Moindres carrés et régression | en cours |
+| 4 | Moindres carrés et régression | en cours (reste : CSV, gnuplot, surapprentissage) |
 | 5 | Aléatoire et Monte Carlo | à venir |
 | 6 | Optimisation : descente de gradient, Newton | à venir |
 | 7 | Valeurs propres et ACP | à venir |
@@ -27,6 +27,12 @@ Ce que fait l'étape 3 :
 - `mnp::pivotDeGauss` et `mnp::remontee` : l'élimination de Gauss directe, gardée comme référence
 - `mnp::LuDecomposition` : décomposition PA = LU, `resoudre(b)` pour un second membre et `resoudre(B)` pour plusieurs
 - `determinant()` et `inverse()` à partir de LU, et `Matrix::determinant()` qui passe par `LuDecomposition`
+
+Ce que fait l'étape 4 :
+
+- `mnp::regressionLineaire` : la droite y = ax + b des moindres carrés, par la formule a = cov(x, y) / var(x), calculée en deux passes pour rester précise quand les x sont grands
+- `mnp::moindresCarres` : le cas général, résoudre AᵀA θ = Aᵀy par LU ; les colonnes de A choisissent le modèle (droite, parabole, plusieurs variables)
+- les deux lèvent `std::domain_error` quand il n'y a pas de réponse unique : un seul point, tous les x égaux, moins de points que d'inconnues
 
 ## Compiler
 
@@ -45,7 +51,7 @@ cmake --build build-release
 
 CMake compile chaque fichier de `apps/` en un exécutable, et chaque fichier de `tests/` en un programme de test lancé par `ctest`. Le fichier `compile_commands.json` (pour clangd) est généré dans `build/`.
 
-Le `Makefile` vient des étapes 0 à 2. Il est gardé le temps de finir la migration vers CMake. Il sert encore à générer le carnet de maths (`make doc`).
+Le `Makefile` vient des étapes 0 à 2. Il est gardé le temps de finir la migration vers CMake. Il sert encore à générer le carnet de maths (`make doc`). Sa cible `make test` ne marche plus depuis le découpage des tests en plusieurs fichiers : utiliser `ctest`.
 
 ## Exemple
 
@@ -70,6 +76,21 @@ auto x = mnp::solve(A, b);             // {2, 3, -1}
 // LU : on décompose A une seule fois, puis chaque résolution coûte ~2n² opérations
 const mnp::LuDecomposition lu(A);
 auto y = lu.resoudre(b);               // {2, 3, -1}
+```
+
+Ajuster une droite, puis une parabole, sur des points mesurés :
+
+```cpp
+#include "mnp/Linalg.hpp"
+
+// une ligne par point : (x, y)
+auto ab = mnp::regressionLineaire(mnp::Matrix({{0, 0}, {1, 1}, {2, 1}}));
+// {0.5, 0.1667} : y = 0.5 x + 1/6
+
+// cas général : une colonne par coefficient, ici (x², x, 1) pour y = a x² + b x + c
+auto abc = mnp::moindresCarres(
+    mnp::Matrix({{0, 0, 1}, {1, 1, 1}, {4, 2, 1}, {9, 3, 1}}),
+    {1, 2, 7, 16});                    // {2, -1, 1} : y = 2x² − x + 1
 ```
 
 ## Démos
