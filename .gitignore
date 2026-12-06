@@ -1,6 +1,6 @@
 build/
 build-release/
-scripts
+scripts/nettoyage
 *.o
 *.d
 *.a
@@ -10,3 +10,9 @@ compile_commands.json
 .cache/
 *.pdf
 .idea
+
+# Sorties régénérées par les démos (l'image, elle, est commitée)
+sorties/*.csv
+
+# Verrous LibreOffice
+.~lock.*#
