@@ -46,6 +46,17 @@ TEST_CASE("Csv : lecture") {
                      fabriquer({{-2.5, 0.125}, {1000, -0.04}}));
   }
 
+  // Ce que std::stod acceptait, gardé avec std::from_chars.
+  SUBCASE("signe « + » et espaces en tête") {
+    const auto chemin = fichier_temporaire("plus", "i,x,y\n1,+3.5, 2\n");
+    verifier_matrice(mnp::Csv::csvToMatrix(chemin), fabriquer({{3.5, 2}}));
+  }
+
+  SUBCASE("sous-normal (2e-308) : accepté, relu exactement") {
+    const auto chemin = fichier_temporaire("sous_normal", "i,x\n1,2e-308\n");
+    CHECK(mnp::Csv::csvToMatrix(chemin)(0, 0) == 2e-308);
+  }
+
   SUBCASE("une seule ligne de données") {
     const auto chemin = fichier_temporaire("une_ligne", "i,a,b,c\n0,1,2,3\n");
     verifier_matrice(mnp::Csv::csvToMatrix(chemin), fabriquer({{1, 2, 3}}));
@@ -102,6 +113,27 @@ TEST_CASE("Csv : erreurs") {
   SUBCASE("valeur qui n'est pas un nombre") {
     const auto chemin = fichier_temporaire("texte", "i,x\n1,abc\n");
     CHECK_THROWS_AS(mnp::Csv::csvToMatrix(chemin), std::invalid_argument);
+    CHECK_THROWS_WITH(mnp::Csv::csvToMatrix(chemin),
+                      doctest::Contains("ligne 2"));
+  }
+
+  SUBCASE("nombre trop grand pour un double : numéro de ligne") {
+    const auto chemin = fichier_temporaire("trop_grand", "i,x\n1,1e999\n");
+    CHECK_THROWS_AS(mnp::Csv::csvToMatrix(chemin), std::invalid_argument);
+    CHECK_THROWS_WITH(mnp::Csv::csvToMatrix(chemin),
+                      doctest::Contains("ligne 2"));
+  }
+
+  SUBCASE("nombre trop petit, arrondi à 0 : refusé") {
+    const auto chemin = fichier_temporaire("trop_petit", "i,x\n1,1e-400\n");
+    CHECK_THROWS_WITH(mnp::Csv::csvToMatrix(chemin),
+                      doctest::Contains("hors limites"));
+  }
+
+  SUBCASE("« +-3 » : refusé") {
+    const auto chemin = fichier_temporaire("plus_moins", "i,x\n1,+-3\n");
+    CHECK_THROWS_WITH(mnp::Csv::csvToMatrix(chemin),
+                      doctest::Contains("ligne 2"));
   }
 
   SUBCASE("valeur qui commence par un nombre : « 12abc » n'est pas 12") {
@@ -167,7 +199,7 @@ TEST_CASE("Csv : ecriture et allers-retours") {
   SUBCASE("aucun chiffre perdu : relu au bit près") {
     // 0.1 et 1/3 ne s'écrivent pas exactement en binaire : avec les 6
     // chiffres par défaut de <<, la relecture donnerait un autre double.
-    const mnp::Matrix M = fabriquer({{0.1, 1.0 / 3.0}, {3.141592653589793, 1e-300}});
+    const mnp::Matrix M = fabriquer({{0.1, 1.0 / 3.0}, {3.141592653589793, 2e-308}});
     const auto chemin = fichier_temporaire("precision", "");
     mnp::Csv::matrixToCsv(chemin, M);
     const mnp::Matrix relu = mnp::Csv::csvToMatrix(chemin);

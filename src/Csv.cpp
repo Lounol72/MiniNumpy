@@ -44,12 +44,38 @@ void Csv::ecrireCsv(const std::string &path,
 }
 
 namespace {
-// Le plus court texte qui redonne exactement x à la relecture (std::stod).
+// Le plus court texte qui redonne exactement x à la relecture (std::from_chars).
 std::string versTexte(double x) {
   char tampon[32];
   const auto [fin, erreur] = std::to_chars(tampon, tampon + sizeof tampon, x);
   (void)erreur; // 32 caractères suffisent toujours pour un double
   return std::string(tampon, fin);
+}
+
+// Convertit une case en double. Toute erreur devient une
+// std::invalid_argument qui donne le numéro de ligne du fichier.
+// std::from_chars ne lance rien et ignore la locale ; on lui garde ce que
+// std::stod acceptait : espaces en tête et un « + » (« +-3 » reste refusé).
+double versNombre(const std::string &morceau, std::size_t ligne) {
+  const std::string debut = "CSV : ligne " + std::to_string(ligne) + " : ";
+  const char *p = morceau.data();
+  const char *fin = p + morceau.size();
+  while (p != fin && (*p == ' ' || *p == '\t'))
+    ++p;
+  if (p != fin && *p == '+' && (p + 1 == fin || p[1] != '-'))
+    ++p;
+
+  double x = 0.0;
+  const auto [lu, erreur] = std::from_chars(p, fin, x);
+  if (erreur == std::errc::result_out_of_range) {
+    throw std::invalid_argument(debut + "valeur hors limites « " + morceau +
+                                " »");
+  }
+  if (erreur != std::errc{} || lu != fin) {
+    throw std::invalid_argument(debut + "valeur invalide « " + morceau +
+                                " »");
+  }
+  return x;
 }
 } // namespace
 
@@ -89,12 +115,7 @@ mnp::Matrix Csv::csvToMatrix(const std::string &path) {
         throw std::invalid_argument("CSV : ligne " + std::to_string(i + 2) +
                                     " : case vide");
       }
-      std::string::size_type sz;
-      temp.push_back(std::stod(morceau, &sz));
-      if (sz != morceau.size()) {
-        throw std::invalid_argument("CSV : ligne " + std::to_string(i + 2) +
-                                    " : valeur invalide « " + morceau + " »");
-      }
+      temp.push_back(versNombre(morceau, i + 2));
     }
     if (!nombres.empty() && temp.size() != nombres[0].size()) {
       throw std::invalid_argument("CSV : ligne " + std::to_string(i + 2) +
