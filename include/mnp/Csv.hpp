@@ -30,7 +30,8 @@ public:
    * d'erreur sont ceux du fichier, en-tête compris (ligne 1).
    * @throw std::ios_base::failure si le fichier ne s'ouvre pas
    * @throw std::invalid_argument si aucune donnée, case vide, valeur qui
-   *        n'est pas un nombre, ou lignes de longueurs différentes
+   *        n'est pas un nombre ou hors des limites d'un double, ou lignes
+   *        de longueurs différentes
    */
   static mnp::Matrix csvToMatrix(const std::string &path);
 

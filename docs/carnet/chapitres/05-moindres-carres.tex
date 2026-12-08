@@ -227,6 +227,174 @@ on passe par d'autres méthodes (décomposition $QR$)
 qui travaillent directement sur $A$.
 \end{importantbox}
 
+\section{Régression polynomiale}
+\label{sec-mc-polynome}
+
+\subsection{Le modèle}
+
+On remplace la droite par un polynôme de degré $d$ :
+\[
+    P(x) = c_0 + c_1 x + c_2 x^2 + \dots + c_d x^d
+    = \sum_{k=0}^{d} c_k x^k.
+\]
+$P$ n'est pas linéaire en $x$, mais il est
+\emph{linéaire en ses coefficients} $c_0, \dots, c_d$ :
+c'est tout ce dont les moindres carrés ont besoin. Le
+résidu du point $i$ est
+$r_i = y_i - P(x_i)$, et on minimise
+\[
+    S(c_0, \dots, c_d) = \sum_{i=1}^{n} r_i^2
+    = \sum_{i=1}^{n} \Bigl(y_i - \sum_{k=0}^{d} c_k x_i^k\Bigr)^2.
+\]
+Pour $d = 1$, on retrouve la droite $y = c_1 x + c_0$
+(avec $a = c_1$ et $b = c_0$).
+
+\subsection{La méthode des sommes de puissances}
+
+C'est la présentation de Wikipédia~\cite{wiki-regpoly} :
+on annule directement les $d + 1$ dérivées
+partielles, sans écrire de matrice.
+
+\begin{definition}[Sommes de puissances]
+Pour $j \ge 0$, on note
+\[
+    S_j = \sum_{i=1}^{n} x_i^j,
+    \qquad
+    T_j = \sum_{i=1}^{n} x_i^j \, y_i.
+\]
+En particulier $S_0 = n$, $T_0 = \sum y_i$, et
+$S_1 = \sum x_i$.
+\end{definition}
+
+\begin{theorem}[Système des sommes de puissances]
+\label[theorem]{thm-mc-sommes}
+Les coefficients $c_0, \dots, c_d$ qui minimisent $S$
+vérifient, pour chaque $j \in \{0, \dots, d\}$,
+\[
+    \sum_{k=0}^{d} S_{j+k} \, c_k = T_j.
+\]
+\end{theorem}
+
+\begin{proof}
+On dérive $S$ par rapport à $c_j$. Avec
+$(u^2)' = 2 u u'$ et
+$\frac{\partial r_i}{\partial c_j} = -x_i^j$ :
+\[
+    \frac{\partial S}{\partial c_j}
+    = \sum_{i=1}^{n} 2 r_i \cdot (-x_i^j)
+    = -2 \sum_{i=1}^{n} x_i^j
+      \Bigl(y_i - \sum_{k=0}^{d} c_k x_i^k\Bigr).
+\]
+On échange les deux sommes et on regroupe les
+puissances, $x_i^j x_i^k = x_i^{j+k}$ :
+\[
+    \frac{\partial S}{\partial c_j}
+    = -2 \Bigl(T_j - \sum_{k=0}^{d} c_k S_{j+k}\Bigr).
+\]
+Au minimum, cette dérivée est nulle. Comme pour la
+droite, $S$ est une somme de carrés de fonctions
+affines des $c_k$, donc convexe : ce point critique est
+bien un minimum.
+\end{proof}
+
+\begin{remark}
+Wikipédia développe $\bigl(P(x) - y\bigr)^2$ terme à
+terme avant de dériver ; la règle $(u^2)' = 2uu'$ évite
+ce calcul. Wikipédia écrit aussi le polynôme en
+commençant par le plus haut degré
+($ax^3 + bx^2 + cx + d$) : c'est le même système, avec
+les lignes et les colonnes dans l'ordre inverse.
+\end{remark}
+
+\begin{example}[Degré $3$]
+Avec $P(x) = c_0 + c_1 x + c_2 x^2 + c_3 x^3$, le
+\cref{thm-mc-sommes} donne le système $4 \times 4$
+\[
+    \begin{pmatrix}
+        S_0 & S_1 & S_2 & S_3 \\
+        S_1 & S_2 & S_3 & S_4 \\
+        S_2 & S_3 & S_4 & S_5 \\
+        S_3 & S_4 & S_5 & S_6
+    \end{pmatrix}
+    \begin{pmatrix} c_0 \\ c_1 \\ c_2 \\ c_3 \end{pmatrix}
+    =
+    \begin{pmatrix} T_0 \\ T_1 \\ T_2 \\ T_3 \end{pmatrix}.
+\]
+La dernière ligne, $\partial S / \partial c_3 = 0$, est
+l'équation $c_0 S_3 + c_1 S_4 + c_2 S_5 + c_3 S_6 = T_3$.
+Chaque élément ne dépend que de la somme
+ligne $+$ colonne : les diagonales montantes sont
+constantes (une matrice de \emph{Hankel}). Pour un
+degré $d$, il faut $S_0, \dots, S_{2d}$ et
+$T_0, \dots, T_d$.
+\end{example}
+
+\subsection{Le lien avec les équations normales}
+
+On écrit le modèle sous la forme
+$A \vect{c} \approx \vect{y}$ de la
+\cref{sec-mc-matrices}, avec une colonne par puissance
+de $x$ :
+\[
+    A =
+    \begin{pmatrix}
+        1 & x_1 & x_1^2 & \cdots & x_1^d \\
+        1 & x_2 & x_2^2 & \cdots & x_2^d \\
+        \vdots & \vdots & \vdots & & \vdots \\
+        1 & x_n & x_n^2 & \cdots & x_n^d
+    \end{pmatrix}
+    \in \R^{n \times (d+1)}.
+\]
+C'est une \emph{matrice de Vandermonde}.
+
+\begin{proposition}
+\label[proposition]{prop-mc-hankel}
+Pour cette matrice $A$, et $j, k \in \{0, \dots, d\}$,
+\[
+    (A^\top A)_{jk} = S_{j+k},
+    \qquad
+    (A^\top \vect{y})_j = T_j.
+\]
+Le système du \cref{thm-mc-sommes} \emph{est} donc
+$A^\top A \, \vect{c} = A^\top \vect{y}$.
+\end{proposition}
+
+\begin{proof}
+$(A^\top A)_{jk} = \sum_i A_{ij} A_{ik}
+= \sum_i x_i^j x_i^k = S_{j+k}$, et
+$(A^\top \vect{y})_j = \sum_i A_{ij} y_i
+= \sum_i x_i^j y_i = T_j$.
+\end{proof}
+
+\begin{importantbox}
+Deux façons de construire le \emph{même} système :
+\begin{itemize}
+    \item former $A$, puis $A^\top A$ et
+          $A^\top \vect{y}$ avec le produit matriciel ;
+          cela marche pour n'importe quelles colonnes
+          ($\sin x$, $\cos x$, plusieurs variables…) ;
+    \item calculer directement les $2d + 1$ sommes
+          $S_j$ et les $d + 1$ sommes $T_j$, en une
+          passe sur les points, sans stocker $A$ ;
+          cela ne marche que pour les puissances de $x$.
+\end{itemize}
+Dans les deux cas, on résout ensuite par LU.
+\end{importantbox}
+
+\subsection{Le prix des grands degrés}
+
+La matrice contient à la fois $S_0 = n$ et $S_{2d}$.
+Si les $x$ sont répartis entre $0$ et $X$, on a
+environ $S_{2d} \approx n X^{2d} / (2d + 1)$ : pour
+$X = 100$ et $d = 3$, $S_6 / S_0$ est de l'ordre de
+$10^{11}$, et pour $d = 10$, $S_{20} / S_0$ de l'ordre
+de $10^{38}$. Des éléments d'ordres de grandeur aussi
+différents donnent une matrice très mal conditionnée
+(comme la matrice de Hilbert du \cref{chap-systemes}),
+et la construction par les $S_j$ n'y change rien,
+puisque c'est la même matrice. Ramener les $x$ dans
+$[-1, 1]$ avant l'ajustement est la piste à étudier.
+
 \section{Précision numérique}
 \label{sec-mc-precision}
 
@@ -405,5 +573,120 @@ linerange=debutRegression-finRegression,
 numbers=left,
 breaklines=true
 ]{../../src/Linalg.cpp}
+
+\section{Lire les données}
+\label{sec-mc-csv}
+
+Les points viennent de fichiers CSV : une ligne
+d'en-tête, puis une ligne par point, une première
+colonne d'index (comme les \emph{rownames} des jeux de
+données de R), et les valeurs séparées par des
+virgules. \cpp|mnp::Csv::csvToMatrix| renvoie la
+matrice des valeurs, sans l'en-tête ni l'index, et
+\cpp|mnp::Csv::matrixToCsv| écrit dans le même format.
+
+\subsection{Les erreurs}
+
+Un fichier mal formé lève une
+\cpp|std::invalid_argument| dont le message donne le
+\emph{numéro de ligne dans le fichier} (en-tête
+compris) : case vide, nombre de colonnes différent des
+lignes précédentes, valeur qui n'est pas un nombre,
+nombre hors limites. Les lignes vides et les fins de
+ligne Windows (\texttt{\textbackslash r\textbackslash n})
+sont ignorées.
+
+\subsection{Convertir le texte en \texttt{double}}
+
+Un \cpp|double| (IEEE~754, 64 bits) ne représente pas
+tous les réels :
+\begin{center}
+\begin{tabular}{@{}lc@{}}
+    \toprule
+    Valeur & Ordre de grandeur \\
+    \midrule
+    plus grand \cpp|double| fini & $1{,}8 \cdot 10^{308}$ \\
+    plus petit \cpp|double| \emph{normal} positif & $2{,}2 \cdot 10^{-308}$ \\
+    plus petit \cpp|double| \emph{sous-normal} positif & $4{,}9 \cdot 10^{-324}$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Entre les deux dernières lignes se trouvent les
+\emph{sous-normaux} : des \cpp|double| valides, mais
+avec moins de chiffres significatifs.
+
+La première version du lecteur utilisait
+\cpp|std::stod|. Elle a deux défauts :
+\begin{itemize}
+    \item sur \texttt{1e999} (trop grand) ou sur un
+          sous-normal comme \texttt{2e-308}, elle lève
+          \cpp|std::out_of_range|, avec le seul message
+          « stod » : on ne sait pas quelle ligne est en
+          cause ; de même sur \texttt{abc}, avec
+          \cpp|std::invalid_argument| ;
+    \item elle dépend de la \emph{locale} (le séparateur
+          décimal du système).
+\end{itemize}
+Le lecteur utilise maintenant \cpp|std::from_chars|
+(\texttt{<charconv>})~\cite{cppref-fromchars}, qui ne lance
+aucune exception : il renvoie un code d'erreur et la
+position où la lecture s'est arrêtée.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+    \toprule
+    Texte & \cpp|from_chars| & Lecteur MiniNumpy \\
+    \midrule
+    \texttt{2e-308} & lu (sous-normal) & accepté \\
+    \texttt{1e999}, \texttt{1e-400} & hors limites & erreur « hors limites » \\
+    \texttt{abc} & invalide & erreur « valeur invalide » \\
+    \texttt{12abc} & lit $12$, s'arrête avant \texttt{a} & erreur « valeur invalide » \\
+    \texttt{+3.5}, \texttt{\textvisiblespace 2} & invalide & accepté (comme \cpp|stod|) \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{remark}
+Pourquoi accepter les sous-normaux ? Ce sont des
+\cpp|double| valides, et \cpp|matrixToCsv| peut en
+écrire. Les refuser casserait la propriété
+d'aller-retour : relire le fichier écrit pour une
+matrice $M$ doit redonner $M$, au bit près. À
+l'inverse, \texttt{1e-400} n'est représentable que par
+$0$ : le lire comme $0$ serait une perte silencieuse,
+d'où l'erreur.
+\end{remark}
+
+\section{Application : distances de freinage}
+\label{sec-mc-cars}
+
+Le jeu \texttt{data/cars.csv} (jeu \emph{cars} de R)
+contient $50$ voitures : la vitesse $x$ (en miles par
+heure) et la distance de freinage $y$ (en pieds). La
+démo \texttt{apps/regressionLineaire.cpp} le lit, calcule
+la droite de régression, et écrit $100$ points de la
+droite dans \texttt{sorties/regressionLineaire.csv} ;
+le script \texttt{scripts/regressionLineaire.gp} trace
+le graphique avec gnuplot. On obtient
+\[
+    y \approx 3{,}932\, x - 17{,}58.
+\]
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../../sorties/regression_cars.png}
+    \caption{Régression linéaire sur le jeu \emph{cars}.}
+    \label{fig-mc-cars}
+\end{figure}
+
+\begin{remark}
+La pente se lit directement : chaque mile par heure
+supplémentaire allonge le freinage d'environ $3{,}9$
+pieds. L'ordonnée à l'origine, elle, n'a pas de sens
+physique : à vitesse nulle, la droite prédit une
+distance \emph{négative}. Un modèle n'est valable que
+sur l'étendue des données qui l'ont ajusté ; c'est
+pour cela que la démo ne trace la droite qu'entre la
+plus petite et la plus grande vitesse mesurées.
+\end{remark}
 
 \newpage
