@@ -1,6 +1,6 @@
 reset
 # MSE en fonction du degré du polynôme : sur tous les points (ajustement) et
-# par validation croisée en 3 découpages (moyenne ± écart-type des MSE sur
+# (hors test final) et par validation croisée en 3 découpages (moyenne ± écart-type des MSE sur
 # les points jamais vus par moindresCarres).
 #
 # À lancer après ./build-release/surapprentissage (ou ./build/...) :
@@ -46,7 +46,7 @@ set label sprintf("min. validation : degré %d", BEST_min) at BEST_min, graph 0.
 # ramené à YMIN quand il passe sous zéro (impossible à placer en échelle log).
 bas(m, e) = (m - e > YMIN ? m - e : YMIN)
 
-plot "sorties/surapprentissage.csv" using 2:3 title "MSE ajustement (tous les points)" \
+plot "sorties/surapprentissage.csv" using 2:3 title "MSE ajustement (40 points, hors test final)" \
          with linespoints lw 4 pt 7 ps 1.8 lc rgb "#1f77b4", \
      ""                             using 2:4:(bas($4, $5)):($4 + $5) \
          title "MSE validation : moyenne ± écart-type" \
