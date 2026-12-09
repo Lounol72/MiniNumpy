@@ -1,4 +1,5 @@
 #include "mnp/Regression.hpp"
+#include "mnp/Linalg.hpp"
 #include "mnp/Matrix.hpp"
 #include <cmath>
 #include <stdexcept>
@@ -6,6 +7,7 @@
 #include <vector>
 
 namespace mnp {
+using mnp::moindresCarres;
 
 Matrix matriceVandermonde(const Matrix &mat, const int d) {
   if (d < 0)
@@ -63,8 +65,9 @@ std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k, int decalage) {
     throw std::invalid_argument(
         "donnees doivent avoir plus de 1 point disponible");
   int n = donnees.nbLignes();
-  if (decalage >= k || decalage < 0 || decalage >= n )
-    throw std::invalid_argument("decalage doit être entre [0;k) et inférieur à n");
+  if (decalage >= k || decalage < 0 || decalage >= n)
+    throw std::invalid_argument(
+        "decalage doit être entre [0;k) et inférieur à n");
 
   int nbCol = donnees.nbColonne();
   int j = 0, l = 0;
@@ -86,6 +89,37 @@ std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k, int decalage) {
   }
 
   return std::pair<Matrix, Matrix>(appr, test);
+}
+
+std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre,
+                                         int k) {
+  if (degre >= donnees.nbLignes())
+    throw std::invalid_argument(
+        "le degre doit être inférieur au nombre de points");
+  if (k <= 1)
+    throw std::invalid_argument("k doit être supérieur à 1");
+  if (donnees.nbLignes() == 1)
+    throw std::invalid_argument(
+        "les donnees doivent avoir plus de 1 point disponible");
+  if (donnees.nbColonne() != 2)
+    throw std::invalid_argument(
+        "les donnees doivent avoir exactement 2 colonnes disponibles");
+  std::vector<double> erreurs;
+  for (int decalage = 0; decalage < k; decalage++) {
+
+    auto [ajust, test] = mnp::separer(donnees, k, decalage);
+
+    std::vector<double> y_ajust = ajust.getColonne(1);
+    std::vector<double> x_ajust = ajust.getColonne(0);
+    std::vector<double> y_test = test.getColonne(1);
+    std::vector<double> x_test = test.getColonne(0);
+
+    std::vector<double> coeff_polynome_ajust =
+        moindresCarres(mnp::matriceVandermonde(ajust, degre), y_ajust);
+    std::vector<double> y_pred_test = mnp::Horner(x_test, coeff_polynome_ajust);
+    erreurs.push_back(mnp::mse(y_test, y_pred_test));
+  }
+  return erreurs;
 }
 
 } // namespace mnp

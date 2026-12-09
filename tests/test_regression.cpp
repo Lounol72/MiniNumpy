@@ -349,4 +349,152 @@ TEST_SUITE("Regression") {
       CHECK_THROWS_AS(mnp::separer(numerotees(2), 5, 4), std::invalid_argument);
     }
   }
+
+  // mseValidationCroisee(donnees, degre, k) : pour chaque décalage d de 0 à
+  // k − 1, ajuste un polynôme de degré `degre` sur le jeu d'ajustement de
+  // separer(donnees, k, d) et renvoie la MSE sur le jeu de test.
+  // donnees : x en colonne 0, y en colonne 1.
+  TEST_CASE("Validation croisée : MSE de test par décalage") {
+    // n points (x, f(x)) pour x = 0, 1, ..., n − 1
+    const auto points = [](int n, double (*f)(double)) {
+      mnp::Matrix m(n, 2);
+      for (int i = 0; i < n; i++) {
+        m(i, 0) = i;
+        m(i, 1) = f(i);
+      }
+      return m;
+    };
+    // points bruités : une droite plus un écart irrégulier, aucun polynôme de
+    // petit degré ne passe par tous
+    const auto bruites = fabriquer({{0, 1.3},
+                                    {1, 2.1},
+                                    {2, 5.6},
+                                    {3, 6.2},
+                                    {4, 9.9},
+                                    {5, 10.4},
+                                    {6, 13.8},
+                                    {7, 14.1},
+                                    {8, 17.7},
+                                    {9, 19.2},
+                                    {10, 20.5},
+                                    {11, 23.9}});
+
+    SUBCASE("k par défaut = 2 : deux MSE") {
+      CHECK(mnp::mseValidationCroisee(bruites, 1).size() == 2);
+    }
+
+    SUBCASE("une MSE par décalage : k valeurs") {
+      for (int k : {2, 3, 4, 5}) {
+        CAPTURE(k);
+        CHECK(mnp::mseValidationCroisee(bruites, 1, k).size() ==
+              static_cast<size_t>(k));
+      }
+    }
+
+    SUBCASE("droite exacte en degré 1 : toutes les MSE sont nulles") {
+      const auto droite = points(10, [](double x) { return 3 * x - 2; });
+      for (int k : {2, 3, 5}) {
+        CAPTURE(k);
+        for (double e : mnp::mseValidationCroisee(droite, 1, k))
+          CHECK(e == doctest::Approx(0).epsilon(1e-12).scale(1));
+      }
+    }
+
+    SUBCASE("parabole exacte en degré 2 : toutes les MSE sont nulles") {
+      const auto parabole =
+          points(12, [](double x) { return 2 * x * x - x + 1; });
+      for (int k : {2, 3, 5}) {
+        CAPTURE(k);
+        for (double e : mnp::mseValidationCroisee(parabole, 2, k))
+          CHECK(e == doctest::Approx(0).epsilon(1e-12).scale(1));
+      }
+    }
+
+    SUBCASE("parabole en degré 1 : une droite ne suffit pas, MSE > 0") {
+      const auto parabole =
+          points(12, [](double x) { return 2 * x * x - x + 1; });
+      for (double e : mnp::mseValidationCroisee(parabole, 1, 3))
+        CHECK(e > 1);
+    }
+
+    SUBCASE("chaque MSE est celle du découpage d fait à la main") {
+      for (int k : {2, 3, 4}) {
+        for (int degre : {0, 1, 2}) {
+          CAPTURE(k);
+          CAPTURE(degre);
+          const auto obtenues = mnp::mseValidationCroisee(bruites, degre, k);
+          REQUIRE(obtenues.size() == static_cast<size_t>(k));
+          for (int d = 0; d < k; d++) {
+            CAPTURE(d);
+            const auto [ajust, test] = mnp::separer(bruites, k, d);
+            const auto theta = mnp::moindresCarres(
+                mnp::matriceVandermonde(ajust, degre), ajust.getColonne(1));
+            const double attendue = mnp::mse(
+                test.getColonne(1), mnp::Horner(test.getColonne(0), theta));
+            CHECK(obtenues[d] == doctest::Approx(attendue));
+          }
+        }
+      }
+    }
+
+    SUBCASE("déterministe : deux appels donnent le même vecteur") {
+      const auto a = mnp::mseValidationCroisee(bruites, 2, 3);
+      const auto b = mnp::mseValidationCroisee(bruites, 2, 3);
+      REQUIRE(a.size() == b.size());
+      for (size_t i = 0; i < a.size(); i++)
+        CHECK(a[i] == b[i]);
+    }
+
+    SUBCASE("les MSE sont positives ou nulles") {
+      for (int degre = 0; degre <= 3; degre++) {
+        CAPTURE(degre);
+        for (double e : mnp::mseValidationCroisee(bruites, degre, 3))
+          CHECK(e >= 0);
+      }
+    }
+
+    SUBCASE("k ≤ 1 : invalid_argument") {
+      for (int k : {1, 0, -2}) {
+        CAPTURE(k);
+        CHECK_THROWS_AS(mnp::mseValidationCroisee(bruites, 1, k),
+                        std::invalid_argument);
+      }
+    }
+
+    SUBCASE("k > n : un décalage n'a aucune ligne, invalid_argument") {
+      const auto trois = fabriquer({{0, 1}, {1, 2}, {2, 4}});
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(trois, 0, 5),
+                      std::invalid_argument);
+    }
+
+    SUBCASE("une seule ligne : invalid_argument") {
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(fabriquer({{1, 2}}), 0),
+                      std::invalid_argument);
+    }
+
+    SUBCASE("pas exactement 2 colonnes : invalid_argument") {
+      const auto une = fabriquer({{0}, {1}, {2}, {3}});
+      const auto trois = fabriquer({{0, 1, 9}, {1, 2, 9}, {2, 4, 9}, {3, 8, 9}});
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(une, 1),
+                      std::invalid_argument);
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(trois, 1),
+                      std::invalid_argument);
+    }
+
+    SUBCASE("degré ≥ nombre de points : invalid_argument") {
+      const auto quatre = fabriquer({{0, 1}, {1, 2}, {2, 4}, {3, 8}});
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(quatre, 4),
+                      std::invalid_argument);
+      CHECK_THROWS_AS(mnp::mseValidationCroisee(quatre, 7),
+                      std::invalid_argument);
+    }
+
+    SUBCASE("jeu d'ajustement trop petit pour le degré : exception") {
+      // n = 7, k = 2, décalage 0 : 3 points d'ajustement pour 6 coefficients.
+      // Le degré 5 < 7 passe la vérification sur n ; le type d'exception
+      // dépend de ton choix (vérifier avant, ou laisser moindresCarres lever).
+      const auto sept = points(7, [](double x) { return x * x; });
+      CHECK_THROWS(mnp::mseValidationCroisee(sept, 5, 2));
+    }
+  }
 }

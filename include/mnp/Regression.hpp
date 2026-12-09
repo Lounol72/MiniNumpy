@@ -114,6 +114,45 @@ double mse(const std::vector<double> &y, const std::vector<double> &y_p);
  *        ou si le décalage est négatif, ≥ k ou ≥ n (le jeu de test serait
  *        vide).
  */
-  std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2, int decalage = 0);
+std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2,
+                                  int decalage = 0);
 
+/**
+ * @brief MSE de test d'une régression polynomiale, par validation croisée
+ *
+ * Pour chaque décalage d = 0, 1, ..., k − 1 :
+ * 1. separer(donnees, k, d) donne un jeu d'ajustement et un jeu de test ;
+ * 2. un polynôme de degré `degre` est ajusté par moindresCarres sur le jeu
+ *    d'ajustement seulement ;
+ * 3. ce polynôme prédit les y du jeu de test (Horner), et la MSE entre ces
+ *    prédictions et les vrais y est ajoutée au résultat.
+ *
+ * Chaque ligne passe exactement une fois en test : les k MSE mesurent la
+ * qualité de prédiction sur des points jamais vus à l'ajustement. Leur
+ * moyenne est bien plus stable qu'un seul découpage ; c'est elle qu'on
+ * compare d'un degré à l'autre pour choisir le degré (elle remonte quand
+ * le polynôme surapprend). Équivalent de cross_val_score de scikit-learn,
+ * avec des découpages « une ligne sur k » plutôt que des blocs.
+ *
+ * Seules les MSE de test sont renvoyées : la MSE d'ajustement baisse
+ * toujours quand le degré augmente, elle ne sert pas à choisir le degré.
+ *
+ * Exemple, n = 7, k = 3 : MSE sur les lignes {0, 3, 6} (ajusté sur
+ * {1, 2, 4, 5}), puis sur {1, 4}, puis sur {2, 5}.
+ *
+ * @param donnees Les points, une ligne par point, exactement 2 colonnes :
+ *                x en colonne 0, y en colonne 1 ; n = donnees.nbLignes()
+ *                avec n ≥ 2.
+ * @param degre Le degré du polynôme, 0 ≤ degre < n. Chaque jeu
+ *              d'ajustement doit en plus compter au moins degre + 1
+ *              points, sinon l'ajustement n'a pas de solution unique.
+ * @param k Le nombre de découpages, 2 ≤ k ≤ n. Par défaut 2.
+ * @return Les k MSE de test (≥ 0), dans l'ordre des décalages 0 à k − 1.
+ * @throw std::invalid_argument si degre ≥ n ou degre < 0, si k ≤ 1, si
+ *        n < 2, si donnees n'a pas exactement 2 colonnes, ou si k > n
+ *        (levée par separer : un décalage n'aurait aucune ligne de test).
+ * @throw std::domain_error si un jeu d'ajustement a moins de degre + 1
+ *        points (levée par moindresCarres : A^T A singulière).
+ */
+std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre, int k = 2);
 } // namespace mnp
