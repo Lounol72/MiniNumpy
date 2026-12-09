@@ -11,8 +11,8 @@
 #include <vector>
 
 static void demo(void) {
-  constexpr int D = 10; // degrés 1 à D
-  constexpr int K = 3;  // nombre de découpages de la validation croisée
+  constexpr int D = 10;     // degrés 1 à D
+  constexpr int K = 3;      // nombre de découpages de la validation croisée
   constexpr int K_TEST = 5; // une ligne sur K_TEST mise de côté pour la fin
   const std::string entree = "data/cars.csv";
   const std::string sortie = "sorties/surapprentissage.csv";
@@ -30,15 +30,17 @@ static void demo(void) {
 
   // En-tête du tableau : une ligne par degré. Texte fixe plutôt que setw :
   // setw compte des octets, et « é » ou « │ » en prennent plusieurs en UTF-8.
-  std::cout
-      << m_dataset.nbLignes() << " points : " << test_final.nbLignes()
-      << " mis de côté pour le test final (une ligne sur " << K_TEST
-      << "), " << reste.nbLignes() << " pour choisir le degré\n"
-      << "Validation croisée sur ces " << reste.nbLignes() << " points, en "
-      << K << " découpages (une ligne sur " << K << " en validation)\n\n"
-      << "degré │     MSE ajust │    MSE valid. │    écart-type │ MSE par découpage\n"
-      << "──────┼───────────────┼───────────────┼───────────────┼──────────────────"
-         "\n";
+  std::cout << m_dataset.nbLignes() << " points : " << test_final.nbLignes()
+            << " mis de côté pour le test final (une ligne sur " << K_TEST
+            << "), " << reste.nbLignes() << " pour choisir le degré\n"
+            << "Validation croisée sur ces " << reste.nbLignes()
+            << " points, en " << K << " découpages (une ligne sur " << K
+            << " en validation)\n\n"
+            << "degré │     MSE ajust │    MSE valid. │    écart-type │ MSE "
+               "par découpage\n"
+            << "──────┼───────────────┼───────────────┼───────────────┼────────"
+               "──────────"
+               "\n";
 
   // Résultats pour gnuplot : ligne d − 1 = (d, MSE ajustement sur tous les
   // points, moyenne des K MSE de validation, leur écart-type).
@@ -83,15 +85,15 @@ static void demo(void) {
 
   // Test final, une seule fois : le degré choisi est réajusté sur tout le
   // reste, puis mesuré sur les points mis de côté au début.
-  const std::vector<double> theta_final = mnp::moindresCarres(
-      mnp::matriceVandermonde(reste, meilleur_degre), y);
+  const std::vector<double> theta_final =
+      mnp::moindresCarres(mnp::matriceVandermonde(reste, meilleur_degre), y);
   const double mse_test_final =
       mnp::mse(test_final.getColonne(1),
                mnp::Horner(test_final.getColonne(0), theta_final));
   std::cout << "MSE du test final (degré " << meilleur_degre << ", "
-            << test_final.nbLignes() << " points jamais vus) : "
-            << std::fixed << std::setprecision(2) << mse_test_final
-            << " (RMSE " << std::sqrt(mse_test_final) << " ft)\n";
+            << test_final.nbLignes() << " points jamais vus) : " << std::fixed
+            << std::setprecision(2) << mse_test_final << " (RMSE "
+            << std::sqrt(mse_test_final) << " ft)\n";
 
   // Sorties séparées des données d'entrée ; sorties/ est créé au besoin.
   std::filesystem::create_directories("sorties");

@@ -78,6 +78,15 @@ TEST_CASE("Regression lineaire") {
     verifier_solution(ab, {0.5, 1.0 / 6.0});
   }
 
+  SUBCASE("les 4 points du guide (section 1) : calcul à la main") {
+    // Points (0, 1), (1, 3), (2, 4), (3, 4) ; x̄ = 1.5, ȳ = 3
+    // Σ(x − x̄)(y − ȳ) = 3 + 0 + 0.5 + 1.5 = 5 ; Σ(x − x̄)² = 5
+    // -> pente 5 / 5 = 1, ordonnée à l'origine 3 − 1 × 1.5 = 1.5
+    const auto ab = mnp::regressionLineaire(
+        fabriquer({{0, 1}, {1, 3}, {2, 4}, {3, 4}}));
+    verifier_solution(ab, {1, 1.5});
+  }
+
   SUBCASE("ordre des points sans importance") {
     const auto ab =
         mnp::regressionLineaire(fabriquer({{2, 1}, {0, 0}, {1, 1}}));
