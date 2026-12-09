@@ -28,7 +28,8 @@ TEST_SUITE("Regression") {
     }
 
     SUBCASE("seule la colonne 0 compte : les y en colonne 1 sont ignorés") {
-      const auto m = mnp::matriceVandermonde(fabriquer({{1, 100}, {2, 200}}), 1);
+      const auto m =
+          mnp::matriceVandermonde(fabriquer({{1, 100}, {2, 200}}), 1);
       verifier_matrice(m, fabriquer({{1, 1}, {2, 1}}));
     }
 
@@ -47,13 +48,15 @@ TEST_SUITE("Regression") {
   // polynomiale, sur des cas dont on connaît la réponse.
   TEST_CASE("Regression polynomiale") {
     SUBCASE("parabole exacte : on retrouve y = 2x² - x + 1") {
-      const auto m = mnp::matriceVandermonde(fabriquer({{0}, {1}, {2}, {3}}), 2);
+      const auto m =
+          mnp::matriceVandermonde(fabriquer({{0}, {1}, {2}, {3}}), 2);
       verifier_solution(mnp::moindresCarres(m, {1, 2, 7, 16}), {2, -1, 1});
     }
 
     SUBCASE("droite exacte ajustée en degré 2 : le coefficient de x² est nul") {
       // y = 3x - 2 ; une parabole a le droit d'être une droite
-      const auto m = mnp::matriceVandermonde(fabriquer({{-1}, {0}, {1}, {2}, {4}}), 2);
+      const auto m =
+          mnp::matriceVandermonde(fabriquer({{-1}, {0}, {1}, {2}, {4}}), 2);
       const auto theta = mnp::moindresCarres(m, {-5, -2, 1, 4, 10});
       REQUIRE(theta.size() == 3);
       CHECK(theta[0] == doctest::Approx(0).epsilon(1e-12).scale(1));
@@ -75,7 +78,7 @@ TEST_SUITE("Regression") {
       int d = 2;
       const auto m = mnp::matriceVandermonde(fabriquer({{1}, {2}}), d);
       for (int i = 0; i < m.nbLignes(); i++)
-        CHECK(m(i,d) == 1);
+        CHECK(m(i, d) == 1);
     }
   }
 
@@ -119,10 +122,161 @@ TEST_SUITE("Regression") {
     }
 
     SUBCASE("aller-retour : ajuster puis prédire un x nouveau") {
-      // y = 2x² - x + 1 ajusté sur 0..3, puis évalué en x = 10, hors des données
-      const auto m = mnp::matriceVandermonde(fabriquer({{0}, {1}, {2}, {3}}), 2);
+      // y = 2x² - x + 1 ajusté sur 0..3, puis évalué en x = 10, hors des
+      // données
+      const auto m =
+          mnp::matriceVandermonde(fabriquer({{0}, {1}, {2}, {3}}), 2);
       const auto theta = mnp::moindresCarres(m, {1, 2, 7, 16});
       verifier_solution(mnp::Horner({10}, theta), {191});
+    }
+  }
+
+  // mse(y, y_p) : (1/N) Σ (y_i − ŷ_i)², la moyenne des carrés des écarts.
+  // Symétrique : l'ordre des deux paramètres ne change pas le résultat.
+  TEST_CASE("Erreur quadratique moyenne") {
+    SUBCASE("prédiction parfaite : 0") {
+      CHECK(mnp::mse({1, -2, 3.5}, {1, -2, 3.5}) == 0);
+    }
+
+    SUBCASE("cas à la main : un seul écart de 2 sur 3 points") {
+      // (0² + 0² + 2²) / 3
+      CHECK(mnp::mse({1, 2, 3}, {1, 2, 5}) == doctest::Approx(4.0 / 3.0));
+    }
+
+    SUBCASE("les écarts négatifs ne compensent pas les positifs") {
+      // écarts +1 et −1 : la moyenne des écarts vaut 0, pas celle des carrés
+      CHECK(mnp::mse({0, 0}, {1, -1}) == doctest::Approx(1));
+    }
+
+    SUBCASE("symétrie : mse(a, b) == mse(b, a)") {
+      const std::vector<double> a{1, 4, -2, 0.5};
+      const std::vector<double> b{2, 1, 3, 0.5};
+      CHECK(mnp::mse(a, b) == doctest::Approx(mnp::mse(b, a)));
+    }
+
+    SUBCASE("tailles différentes : invalid_argument") {
+      CHECK_THROWS_AS(mnp::mse({1, 2, 3}, {1, 2}), std::invalid_argument);
+      CHECK_THROWS_AS(mnp::mse({1}, {1, 2}), std::invalid_argument);
+    }
+
+    SUBCASE("vecteurs vides : invalid_argument") {
+      CHECK_THROWS_AS(mnp::mse({}, {}), std::invalid_argument);
+    }
+
+    SUBCASE("chaîne complète : droite exacte, MSE nulle à ε près") {
+      // y = 3x − 2 : ajuster en degré 1, prédire avec Horner, mesurer
+      const auto points = fabriquer({{-1}, {0}, {1}, {2}, {4}});
+      const std::vector<double> y{-5, -2, 1, 4, 10};
+      const auto theta =
+          mnp::moindresCarres(mnp::matriceVandermonde(points, 1), y);
+      const auto y_p = mnp::Horner(points.getColonne(0), theta);
+      CHECK(mnp::mse(y, y_p) == doctest::Approx(0).epsilon(1e-12).scale(1));
+    }
+
+    SUBCASE("degré 0 : la MSE de la moyenne est la variance des y") {
+      // moyenne de {1, 2, 6} = 3 ; (4 + 1 + 9) / 3 = 14/3
+      const auto points = fabriquer({{1}, {2}, {3}});
+      const std::vector<double> y{1, 2, 6};
+      const auto theta =
+          mnp::moindresCarres(mnp::matriceVandermonde(points, 0), y);
+      const auto y_p = mnp::Horner(points.getColonne(0), theta);
+      CHECK(mnp::mse(y, y_p) == doctest::Approx(14.0 / 3.0));
+    }
+
+    SUBCASE("les moindres carrés minimisent la MSE : bouger θ l'augmente") {
+      // points bruités : aucune droite ne passe par tous
+      const auto points = fabriquer({{0}, {1}, {2}, {3}, {4}});
+      const std::vector<double> y{1.1, 2.9, 5.2, 6.8, 9.1};
+      const auto x = points.getColonne(0);
+      const auto theta =
+          mnp::moindresCarres(mnp::matriceVandermonde(points, 1), y);
+      const double optimum = mnp::mse(y, mnp::Horner(x, theta));
+      CHECK(optimum > 0);
+      for (size_t k = 0; k < theta.size(); k++)
+        for (double delta : {-0.1, 0.1}) {
+          CAPTURE(k);
+          CAPTURE(delta);
+          auto autre = theta;
+          autre[k] += delta;
+          CHECK(mnp::mse(y, mnp::Horner(x, autre)) > optimum);
+        }
+    }
+  }
+
+  // separer(donnees, k) : une ligne sur k (indices 0, k, 2k, ...) part dans le
+  // jeu de test, les autres dans le jeu d'ajustement, sans changer leur ordre.
+  // Retour : first = ajustement, second = test.
+  TEST_CASE("Séparation ajustement / test") {
+    // Ligne i = (i, 10 i) : la valeur en colonne 0 dit d'où vient la ligne, et
+    // la colonne 1 vérifie que x et y voyagent ensemble.
+    const auto numerotees = [](int n) {
+      mnp::Matrix m(n, 2);
+      for (int i = 0; i < n; i++) {
+        m(i, 0) = i;
+        m(i, 1) = 10 * i;
+      }
+      return m;
+    };
+    const auto lignes_attendues = [](const std::vector<double> &origines) {
+      std::vector<std::vector<double>> v;
+      for (double i : origines)
+        v.push_back({i, 10 * i});
+      return fabriquer(v);
+    };
+
+    SUBCASE("n = 7, k = 3 : test 0, 3, 6 ; ajustement 1, 2, 4, 5") {
+      const auto [ajust, test] = mnp::separer(numerotees(7), 3);
+      verifier_matrice(test, lignes_attendues({0, 3, 6}));
+      verifier_matrice(ajust, lignes_attendues({1, 2, 4, 5}));
+    }
+
+    SUBCASE("n = 6, k = 3 : n multiple de k") {
+      const auto [ajust, test] = mnp::separer(numerotees(6), 3);
+      verifier_matrice(test, lignes_attendues({0, 3}));
+      verifier_matrice(ajust, lignes_attendues({1, 2, 4, 5}));
+    }
+
+    SUBCASE("k = 2 : une ligne sur deux") {
+      const auto [ajust, test] = mnp::separer(numerotees(5), 2);
+      verifier_matrice(test, lignes_attendues({0, 2, 4}));
+      verifier_matrice(ajust, lignes_attendues({1, 3}));
+    }
+
+    SUBCASE("k plus grand que n : seule la ligne 0 part en test") {
+      const auto [ajust, test] = mnp::separer(numerotees(2), 5);
+      verifier_matrice(test, lignes_attendues({0}));
+      verifier_matrice(ajust, lignes_attendues({1}));
+    }
+
+    SUBCASE("toutes les tailles : chaque ligne part une fois et une seule") {
+      for (int n = 2; n <= 12; n++)
+        for (int k = 2; k <= 5; k++) {
+          CAPTURE(n);
+          CAPTURE(k);
+          const auto [ajust, test] = mnp::separer(numerotees(n), k);
+          CHECK(test.nbLignes() == (n + k - 1) / k);
+          CHECK(ajust.nbLignes() + test.nbLignes() == n);
+          CHECK(ajust.nbColonne() == 2);
+          CHECK(test.nbColonne() == 2);
+          std::vector<int> vues(n, 0);
+          for (const auto *jeu : {&ajust, &test})
+            for (int i = 0; i < jeu->nbLignes(); i++)
+              vues[static_cast<int>((*jeu)(i, 0))]++;
+          CHECK(std::all_of(vues.begin(), vues.end(),
+                            [](int c) { return c == 1; }));
+        }
+    }
+
+    SUBCASE("k ≤ 1 : invalid_argument") {
+      // k = 1 mettrait tout en test, k = 0 diviserait par zéro
+      for (int k : {1, 0, -3}) {
+        CAPTURE(k);
+        CHECK_THROWS_AS(mnp::separer(numerotees(6), k), std::invalid_argument);
+      }
+    }
+
+    SUBCASE("une seule ligne : rien à ajuster, invalid_argument") {
+      CHECK_THROWS_AS(mnp::separer(numerotees(1), 3), std::invalid_argument);
     }
   }
 }

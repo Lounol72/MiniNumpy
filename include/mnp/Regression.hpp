@@ -45,5 +45,61 @@ Matrix matriceVandermonde(const Matrix &mat, const int d);
 std::vector<double> Horner(const std::vector<double> &x,
                            const std::vector<double> &theta);
 
-double mse(std::vector<double> &y, std::vector<double> &y_p);
+/**
+ * @brief Erreur quadratique moyenne (MSE) entre valeurs mesurées et prédites
+ *
+ * MSE = (1/N) Σ (y_i − ŷ_i)². Le carré empêche les écarts positifs et
+ * négatifs de se compenser et donne plus de poids aux grosses erreurs.
+ * C'est la quantité que moindresCarres minimise : pour une même matrice de
+ * Vandermonde, aucun autre θ ne donne une MSE plus petite sur les données
+ * d'ajustement. Sur des points mis de côté, elle mesure la qualité de la
+ * prédiction (surapprentissage si elle remonte quand le degré augmente).
+ *
+ * Symétrique : (y_i − ŷ_i)² = (ŷ_i − y_i)², donc mse(y, y_p) == mse(y_p, y).
+ * Inverser les deux paramètres ne change pas le résultat.
+ *
+ * Unité : celle de y au carré ; sa racine (RMSE) revient dans l'unité de y.
+ *
+ * @param y Les N valeurs mesurées.
+ * @param y_p Les N valeurs prédites (par exemple Horner(x, θ)), dans le même
+ *            ordre que y.
+ * @return La MSE, ≥ 0 ; 0 si et seulement si la prédiction est parfaite.
+ * @throw std::invalid_argument si y et y_p n'ont pas la même taille, ou s'ils
+ *        sont vides (la moyenne n'aurait pas de sens : division par 0).
+ */
+double mse(const std::vector<double> &y, const std::vector<double> &y_p);
+
+/**
+ * @brief Sépare les données en jeu d'ajustement et jeu de test
+ *
+ * Une ligne sur k part dans le jeu de test : les lignes 0, k, 2k, ... ;
+ * toutes les autres vont dans le jeu d'ajustement. Chaque ligne est copiée
+ * entière (x et y restent ensemble), dans un seul des deux jeux, et l'ordre
+ * d'origine est conservé dans chacun. La séparation est déterministe : le
+ * même appel donne toujours les mêmes jeux.
+ *
+ * Exemple, n = 7 et k = 3 : test = lignes 0, 3, 6 ; ajustement = 1, 2, 4, 5.
+ *
+ * Usage : ajuster θ sur le jeu d'ajustement seulement, puis comparer la MSE
+ * sur les deux jeux. Une MSE de test qui remonte quand le degré augmente
+ * signale le surapprentissage.
+ *
+ * @note Si les lignes sont triées par x, les points de test sont répartis
+ *       sur tout l'intervalle, et la ligne 0 (le plus petit x) en fait
+ *       partie.
+ *
+ * @param donnees Les données, une ligne par point, n = donnees.nbLignes()
+ *                avec n ≥ 2.
+ * @param k Le pas : une ligne sur k va en test, k ≥ 2. Par défaut 2, soit
+ *          la moitié des lignes en test.
+ * @return Une paire de matrices ayant les colonnes de donnees :
+ *         - first  : le jeu d'ajustement, n − ⌈n / k⌉ lignes ;
+ *         - second : le jeu de test, ⌈n / k⌉ = (n + k − 1) / k lignes.
+ *         Avec C++17 : `auto [ajustement, test] = separer(donnees, 3);`
+ * @throw std::invalid_argument si k ≤ 1 (k = 1 mettrait tout en test, k = 0
+ *        diviserait par zéro), ou si n < 2 (le jeu d'ajustement serait
+ *        vide).
+ */
+std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2);
+
 } // namespace mnp

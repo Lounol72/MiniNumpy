@@ -1,6 +1,8 @@
 #include "mnp/Regression.hpp"
+#include "mnp/Matrix.hpp"
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace mnp {
@@ -35,11 +37,49 @@ std::vector<double> Horner(const std::vector<double> &x,
   return p;
 }
 
-double mse(std::vector<double> &y, std::vector<double> &y_p){
-  if(y.size() != y_p.size()) throw std::invalid_argument("Les deux vecteurs doivent être de même taille");
-  double res = 0; 
+double mse(const std::vector<double> &y, const std::vector<double> &y_p) {
+  if (y.size() != y_p.size())
+    throw std::invalid_argument(
+        "Les deux vecteurs doivent être de même taille");
+  if (y.empty())
+    throw std::invalid_argument("Les vecteurs ne peuvent pas être vides");
+  double res = 0;
 
+  for (size_t i = 0; i < y.size(); i++) {
+    double equart = y[i] - y_p[i];
+    res += equart * equart;
+  }
+  res /= static_cast<double>(y.size());
   return res;
+}
+// Je dois écrire le surentrainement, pour le comprendre donc je prends en
+// paramètre une matrice, je prends ses 1/k points en test et le reste c'est
+// pour l'entrainement
+
+std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k) {
+  if (k <= 1)
+    throw std::invalid_argument("k doit être supérieur à 1");
+  int n = donnees.nbLignes();
+  int nbCol = donnees.nbColonne();
+  int j = 0, l = 0;
+  int nbTest = (n + k - 1) / k;
+  Matrix appr(n - nbTest, nbCol);
+  Matrix test(nbTest, nbCol);
+  for (int i = 0; i < n; i++) {
+    if (i % k == 0) {
+      for (int m = 0; m < nbCol; m++) {
+        test(j, m) = donnees(i, m);
+      }
+      j++;
+    } else {
+      for (int m = 0; m < nbCol; m++) {
+        appr(l, m) = donnees(i, m);
+      }
+      l++;
+    }
+  }
+
+  return std::pair<Matrix, Matrix>(appr, test);
 }
 
 } // namespace mnp
