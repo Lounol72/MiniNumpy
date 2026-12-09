@@ -278,5 +278,75 @@ TEST_SUITE("Regression") {
     SUBCASE("une seule ligne : rien à ajuster, invalid_argument") {
       CHECK_THROWS_AS(mnp::separer(numerotees(1), 3), std::invalid_argument);
     }
+
+    // Avec un décalage d : les lignes d, d + k, d + 2k, ... partent en test.
+    SUBCASE("décalage 0 explicite : même résultat que sans décalage") {
+      const auto [ajust, test] = mnp::separer(numerotees(7), 3, 0);
+      verifier_matrice(test, lignes_attendues({0, 3, 6}));
+      verifier_matrice(ajust, lignes_attendues({1, 2, 4, 5}));
+    }
+
+    SUBCASE("n = 7, k = 3, décalage 1 : test 1, 4 ; ajustement 0, 2, 3, 5, 6") {
+      const auto [ajust, test] = mnp::separer(numerotees(7), 3, 1);
+      verifier_matrice(test, lignes_attendues({1, 4}));
+      verifier_matrice(ajust, lignes_attendues({0, 2, 3, 5, 6}));
+    }
+
+    SUBCASE("n = 7, k = 3, décalage 2 : test 2, 5 ; ajustement 0, 1, 3, 4, 6") {
+      const auto [ajust, test] = mnp::separer(numerotees(7), 3, 2);
+      verifier_matrice(test, lignes_attendues({2, 5}));
+      verifier_matrice(ajust, lignes_attendues({0, 1, 3, 4, 6}));
+    }
+
+    SUBCASE("décalage = k − 1 sur n multiple de k : la dernière ligne en test") {
+      const auto [ajust, test] = mnp::separer(numerotees(6), 3, 2);
+      verifier_matrice(test, lignes_attendues({2, 5}));
+      verifier_matrice(ajust, lignes_attendues({0, 1, 3, 4}));
+    }
+
+    SUBCASE("validation croisée : les k décalages mettent chaque ligne une "
+            "fois en test") {
+      for (int n = 2; n <= 12; n++)
+        for (int k = 2; k <= 5; k++) {
+          std::vector<int> en_test(n, 0);
+          for (int d = 0; d < k && d < n; d++) {
+            CAPTURE(n);
+            CAPTURE(k);
+            CAPTURE(d);
+            const auto [ajust, test] = mnp::separer(numerotees(n), k, d);
+            // taille : une ligne sur k parmi les n − d dernières
+            CHECK(test.nbLignes() == (n - d + k - 1) / k);
+            CHECK(ajust.nbLignes() + test.nbLignes() == n);
+            // chaque ligne de test a bien le reste d
+            for (int i = 0; i < test.nbLignes(); i++) {
+              const int origine = static_cast<int>(test(i, 0));
+              CHECK(origine % k == d);
+              en_test[origine]++;
+            }
+            // aucune ligne d'ajustement n'a le reste d
+            for (int i = 0; i < ajust.nbLignes(); i++)
+              CHECK(static_cast<int>(ajust(i, 0)) % k != d);
+          }
+          CAPTURE(n);
+          CAPTURE(k);
+          CHECK(std::all_of(en_test.begin(), en_test.end(),
+                            [](int c) { return c == 1; }));
+        }
+    }
+
+    SUBCASE("décalage hors de [0, k) : invalid_argument") {
+      // aucun indice n'a un reste négatif ou ≥ k : le test serait vide
+      for (int d : {-1, -5, 3, 4, 10}) {
+        CAPTURE(d);
+        CHECK_THROWS_AS(mnp::separer(numerotees(7), 3, d),
+                        std::invalid_argument);
+      }
+    }
+
+    SUBCASE("décalage ≥ n : aucune ligne en test, invalid_argument") {
+      // k = 5 permet d = 3, mais avec n = 3 il n'y a pas de ligne 3
+      CHECK_THROWS_AS(mnp::separer(numerotees(3), 5, 3), std::invalid_argument);
+      CHECK_THROWS_AS(mnp::separer(numerotees(2), 5, 4), std::invalid_argument);
+    }
   }
 }

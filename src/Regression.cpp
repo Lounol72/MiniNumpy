@@ -56,20 +56,23 @@ double mse(const std::vector<double> &y, const std::vector<double> &y_p) {
 // paramètre une matrice, je prends ses 1/k points en test et le reste c'est
 // pour l'entrainement
 
-std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k) {
+std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k, int decalage) {
   if (k <= 1)
     throw std::invalid_argument("k doit être supérieur à 1");
   if (donnees.nbLignes() == 1)
     throw std::invalid_argument(
         "donnees doivent avoir plus de 1 point disponible");
   int n = donnees.nbLignes();
+  if (decalage >= k || decalage < 0 || decalage >= n )
+    throw std::invalid_argument("decalage doit être entre [0;k) et inférieur à n");
+
   int nbCol = donnees.nbColonne();
   int j = 0, l = 0;
-  int nbTest = (n + k - 1) / k;
+  int nbTest = (n + k - decalage - 1) / k;
   Matrix appr(n - nbTest, nbCol);
   Matrix test(nbTest, nbCol);
   for (int i = 0; i < n; i++) {
-    if (i % k == 0) {
+    if (i % k == decalage) {
       for (int m = 0; m < nbCol; m++) {
         test(j, m) = donnees(i, m);
       }

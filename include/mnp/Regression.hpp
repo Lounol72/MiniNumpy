@@ -72,34 +72,48 @@ double mse(const std::vector<double> &y, const std::vector<double> &y_p);
 /**
  * @brief Sépare les données en jeu d'ajustement et jeu de test
  *
- * Une ligne sur k part dans le jeu de test : les lignes 0, k, 2k, ... ;
- * toutes les autres vont dans le jeu d'ajustement. Chaque ligne est copiée
- * entière (x et y restent ensemble), dans un seul des deux jeux, et l'ordre
- * d'origine est conservé dans chacun. La séparation est déterministe : le
- * même appel donne toujours les mêmes jeux.
+ * Une ligne sur k part dans le jeu de test : celles dont l'indice a pour
+ * reste `decalage` dans la division par k, soit les lignes d, d + k,
+ * d + 2k, ... (d = decalage) ; toutes les autres vont dans le jeu
+ * d'ajustement. Chaque ligne est copiée entière (x et y restent ensemble),
+ * dans un seul des deux jeux, et l'ordre d'origine est conservé dans
+ * chacun. La séparation est déterministe : le même appel donne toujours les
+ * mêmes jeux.
  *
- * Exemple, n = 7 et k = 3 : test = lignes 0, 3, 6 ; ajustement = 1, 2, 4, 5.
+ * Exemples, n = 7 et k = 3 :
+ * - décalage 0 : test = lignes 0, 3, 6 ; ajustement = 1, 2, 4, 5 ;
+ * - décalage 1 : test = lignes 1, 4    ; ajustement = 0, 2, 3, 5, 6 ;
+ * - décalage 2 : test = lignes 2, 5    ; ajustement = 0, 1, 3, 4, 6.
  *
  * Usage : ajuster θ sur le jeu d'ajustement seulement, puis comparer la MSE
  * sur les deux jeux. Une MSE de test qui remonte quand le degré augmente
  * signale le surapprentissage.
  *
+ * Validation croisée : les décalages 0, 1, ..., k − 1 donnent k découpages
+ * où chaque ligne passe exactement une fois en test. La moyenne des k MSE de
+ * test est bien plus stable qu'un seul découpage.
+ *
  * @note Si les lignes sont triées par x, les points de test sont répartis
- *       sur tout l'intervalle, et la ligne 0 (le plus petit x) en fait
- *       partie.
+ *       sur tout l'intervalle. Avec le décalage 0, la ligne 0 (le plus
+ *       petit x) en fait partie.
  *
  * @param donnees Les données, une ligne par point, n = donnees.nbLignes()
  *                avec n ≥ 2.
  * @param k Le pas : une ligne sur k va en test, k ≥ 2. Par défaut 2, soit
  *          la moitié des lignes en test.
+ * @param decalage Le reste d qui désigne les lignes de test, avec 0 ≤ d < k
+ *                 et d < n (sinon aucune ligne n'aurait ce reste). Par
+ *                 défaut 0 : les lignes 0, k, 2k, ...
  * @return Une paire de matrices ayant les colonnes de donnees :
- *         - first  : le jeu d'ajustement, n − ⌈n / k⌉ lignes ;
- *         - second : le jeu de test, ⌈n / k⌉ = (n + k − 1) / k lignes.
- *         Avec C++17 : `auto [ajustement, test] = separer(donnees, 3);`
+ *         - first  : le jeu d'ajustement, n − nbTest lignes ;
+ *         - second : le jeu de test, nbTest = ⌈(n − d) / k⌉
+ *                    = (n − d + k − 1) / k lignes.
+ *         Avec C++17 : `auto [ajustement, test] = separer(donnees, 3, 1);`
  * @throw std::invalid_argument si k ≤ 1 (k = 1 mettrait tout en test, k = 0
- *        diviserait par zéro), ou si n < 2 (le jeu d'ajustement serait
+ *        diviserait par zéro), si n < 2 (le jeu d'ajustement serait vide),
+ *        ou si le décalage est négatif, ≥ k ou ≥ n (le jeu de test serait
  *        vide).
  */
-std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2);
+  std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2, int decalage = 0);
 
 } // namespace mnp
