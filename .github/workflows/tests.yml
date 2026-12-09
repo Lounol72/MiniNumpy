@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Annule l'exécution précédente si on repousse sur la même branche/PR
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer TBB
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libtbb-dev
+
+      # Le CMakeLists exige CMake >= 4.0, plus récent que celui du runner
+      - name: Installer CMake et Ninja
+        uses: lukka/get-cmake@latest
+
+      # Debug = -Werror + ASan/UBSan (voir CMakeLists.txt)
+      - name: Configurer
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Compiler
+        run: cmake --build build
+
+      - name: Lancer les tests
+        run: ctest --test-dir build --output-on-failure
