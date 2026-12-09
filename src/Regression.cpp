@@ -59,6 +59,9 @@ double mse(const std::vector<double> &y, const std::vector<double> &y_p) {
 std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k) {
   if (k <= 1)
     throw std::invalid_argument("k doit être supérieur à 1");
+  if (donnees.nbLignes() == 1)
+    throw std::invalid_argument(
+        "donnees doivent avoir plus de 1 point disponible");
   int n = donnees.nbLignes();
   int nbCol = donnees.nbColonne();
   int j = 0, l = 0;
