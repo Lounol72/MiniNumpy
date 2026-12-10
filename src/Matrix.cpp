@@ -1,6 +1,7 @@
 #include "mnp/Matrix.hpp"
 
 #include "mnp/LuDecomposition.hpp"
+#include "mnp/Random.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -57,6 +58,25 @@ Matrix Matrix::ones(int m, int n) {
   return mat;
 }
 
+Matrix Matrix::random(int m, int n, mnp::Random &gen) {
+  Matrix mat(m, n);
+  // Ligne par ligne, un tirage par case : gen avance de m × n tirages
+  for (int i = 0; i < m; i++)
+    for (int j = 0; j < n; j++)
+      mat(i, j) = gen.uniforme(0, 1);
+  return mat;
+}
+
+Matrix Matrix::normale(int m, int n, double mu, double sigma,
+                       mnp::Random &gen) {
+  Matrix mat(m, n);
+  // Ligne par ligne, un tirage par case ; sigma <= 0 est refusé par
+  // gen.normale dès la première case
+  for (int i = 0; i < m; i++)
+    for (int j = 0; j < n; j++)
+      mat(i, j) = gen.normale(mu, sigma);
+  return mat;
+}
 // ==========================================================================
 // Propriétés
 // ==========================================================================

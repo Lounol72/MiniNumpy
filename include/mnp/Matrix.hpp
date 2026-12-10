@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "mnp/Precision.hpp"
+#include "mnp/Random.hpp"
 #include "mnp/Vector.hpp"
 
 #ifndef TAILLE_BLOC
@@ -52,6 +53,43 @@ public:
    * @throw std::invalid_argument si m <= 0 ou n <= 0
    */
   static Matrix ones(int m, int n);
+
+  /**
+   * @brief Matrice m × n de valeurs tirées selon la loi uniforme sur [0, 1[
+   *
+   * Équivalent de rng.random((m, n)) en NumPy. Les cases sont remplies ligne
+   * par ligne, (0,0), (0,1), ..., (1,0), ..., avec m × n appels à
+   * gen.uniforme(0, 1) : le générateur de l'appelant avance d'autant, donc
+   * deux appels avec le même gen donnent deux matrices différentes, et
+   * Random::graine(gen.getGraine()) rejoue les deux.
+   *
+   * @param m Nombre de lignes, m > 0.
+   * @param n Nombre de colonnes, n > 0.
+   * @param gen Le générateur, modifié par les tirages.
+   * @return La matrice, chaque valeur x vérifiant 0 ≤ x < 1.
+   * @throw std::invalid_argument si m <= 0 ou n <= 0
+   */
+  static Matrix random(int m, int n, mnp::Random &gen);
+
+  /**
+   * @brief Matrice m × n de valeurs tirées selon la loi normale N(mu, sigma²)
+   *
+   * Équivalent de rng.normal(mu, sigma, (m, n)) en NumPy. Mêmes règles que
+   * random : remplissage ligne par ligne, m × n appels à
+   * gen.normale(mu, sigma), le générateur de l'appelant avance d'autant.
+   * Pour les poids initiaux de NNFS (0,01 × N(0, 1)) : normale(m, n, 0, 0.01,
+   * gen).
+   *
+   * @param m Nombre de lignes, m > 0.
+   * @param n Nombre de colonnes, n > 0.
+   * @param mu La moyenne.
+   * @param sigma L'écart-type, sigma > 0.
+   * @param gen Le générateur, modifié par les tirages.
+   * @return La matrice.
+   * @throw std::invalid_argument si m <= 0, n <= 0 ou sigma <= 0
+   */
+  static Matrix normale(int m, int n, double mu, double sigma,
+                        mnp::Random &gen);
 
   // ========================================================================
   // Propriétés
