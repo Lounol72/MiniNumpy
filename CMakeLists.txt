@@ -15,13 +15,20 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_compile_options(
-  -Wall -Wextra -Werror -Wpedantic -Wshadow
-  "$<$<CONFIG:Debug>:-fsanitize=address,undefined>"
-)
-add_link_options(
-  "$<$<CONFIG:Debug>:-fsanitize=address,undefined>"
-)
+# Sanitizers (ASan, UBSan) : actifs par défaut, et seulement en Debug (ils
+# ralentissent beaucoup : MonteCarlo passe de 5 s à 3 min). Pour un Debug
+# sans eux, par exemple pour déboguer pas à pas une démo lente :
+#   cmake -B build -DMNP_SANITIZERS=OFF
+# La valeur est gardée dans le cache : repasser -DMNP_SANITIZERS=ON pour les
+# remettre.
+option(MNP_SANITIZERS "Activer ASan et UBSan dans les builds Debug" ON)
+message(STATUS "Type de build : ${CMAKE_BUILD_TYPE}, sanitizers (Debug) : ${MNP_SANITIZERS}")
+
+add_compile_options(-Wall -Wextra -Werror -Wpedantic -Wshadow)
+if(MNP_SANITIZERS)
+  add_compile_options("$<$<CONFIG:Debug>:-fsanitize=address,undefined>")
+  add_link_options("$<$<CONFIG:Debug>:-fsanitize=address,undefined>")
+endif()
 
 #==========================================================
 # Variables et librairies
