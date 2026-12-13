@@ -1,0 +1,38 @@
+name: stories d'un epic
+
+# Quand un epic est créé ou modifié, chaque ligne « - [ ] US-N.M · Titre » de
+# sa section « ## Stories » devient une sous-issue (voir
+# .github/scripts/epic_stories.py). Pas de branche créée d'avance : elle se
+# crée au moment de commencer la story.
+on:
+  issues:
+    types: [opened, edited, labeled, milestoned]
+
+# Une exécution à la fois par epic : « opened » et « labeled » arrivent
+# ensemble à la création, la seconde trouve les lignes déjà réécrites.
+concurrency:
+  group: epic-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  sous-issues:
+    if: contains(github.event.issue.labels.*.name, 'epic')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le script et le modèle
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+
+      # Les modifications faites avec GITHUB_TOKEN ne relancent pas de
+      # workflow : réécrire l'epic ne crée pas de boucle.
+      - name: Créer les sous-issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EPIC: ${{ github.event.issue.number }}
+        run: python3 .github/scripts/epic_stories.py

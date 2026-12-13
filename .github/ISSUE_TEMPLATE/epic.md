@@ -11,7 +11,12 @@ labels: epic
 
 ## Stories
 
-<!-- Les stories sont des sous-issues : bouton « Create sub-issue » ci-dessous. -->
+<!-- Une ligne par story : « - [ ] US-N.M · Titre ». À la création de l'epic,
+l'Action « stories d'un epic » en fait des sous-issues (label story, même
+milestone) et remplace chaque ligne par son numéro. Pour en ajouter une plus
+tard, modifie l'epic et ajoute une ligne. -->
+
+- [ ] US-N.1 · 
 
 ## Fini quand
 
