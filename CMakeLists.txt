@@ -62,6 +62,19 @@ endforeach()
 # Un seul thème : ./main_tests -ts="LU"
 add_executable(main_tests ${TESTS})
 target_link_libraries(main_tests PRIVATE mnp doctest)
+
+# En-tête précompilé : doctest.h et les en-têtes standard ne changent jamais,
+# ils sont compilés une seule fois au lieu d'une fois par fichier de test.
+# Les en-têtes mnp n'y sont pas : ils changent souvent, et chaque changement
+# reconstruirait l'en-tête précompilé.
+# main.cpp en est exclu : il doit définir DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+# AVANT d'inclure doctest.h, sinon main() n'est pas généré.
+target_precompile_headers(main_tests PRIVATE
+  "${CMAKE_SOURCE_DIR}/third_party/doctest/doctest.h"
+  <algorithm> <cmath> <iterator> <numbers> <numeric> <sstream> <stdexcept>
+  <string> <utility> <vector>)
+set_source_files_properties(tests/main.cpp PROPERTIES
+  SKIP_PRECOMPILE_HEADERS ON)
 add_test(NAME main_tests COMMAND main_tests)
 
 #==========================================================
@@ -82,14 +95,24 @@ endmacro()
 #   cmake --build <build> --target hot_<app>   (ex. hot_main_linalg)
 # Ctrl+C pour arrêter, Espace pour forcer, q pour quitter.
 # Un nouveau fichier n'est pas surveillé : relancer la cible.
+#
+# La compilation est parallèle (un fichier par cœur). Pour ne lancer qu'une
+# partie des tests, passer les filtres doctest dans MNP_TESTS, lue à chaque
+# relance (pas besoin de reconfigurer) :
+#   MNP_TESTS="-ts=Vector" cmake --build build --target hot_test
+#   MNP_TESTS="-tc=*toVec*" cmake --build build --target hot_test
+# Dans CLion : variable d'environnement de la configuration d'exécution.
 #==========================================================
 find_program(ENTR entr)
+# --parallel sans nombre donne « make -j » sans limite : on fixe un fichier
+# par cœur logique.
+cmake_host_system_information(RESULT MNP_COEURS QUERY NUMBER_OF_LOGICAL_CORES)
 if(ENTR)
   set(HOT_WATCH
       "find ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/apps ${CMAKE_SOURCE_DIR}/tests -type f")
 
   add_custom_target(hot_test
-    COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target main_tests && ${CMAKE_BINARY_DIR}/main_tests'"
+    COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --parallel ${MNP_COEURS} --target main_tests && ${CMAKE_BINARY_DIR}/main_tests $MNP_TESTS'"
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Hot reload : main_tests (Ctrl+C pour arrêter)"
     USES_TERMINAL
@@ -99,7 +122,7 @@ if(ENTR)
   foreach(FICHIER IN LISTS EXECS)
     get_filename_component(EXEC ${FICHIER} NAME_WE)
     add_custom_target(hot_${EXEC}
-      COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${EXEC} && ${CMAKE_BINARY_DIR}/${EXEC}'"
+      COMMAND sh -c "${HOT_WATCH} | ${ENTR} -c sh -c '${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --parallel ${MNP_COEURS} --target ${EXEC} && ${CMAKE_BINARY_DIR}/${EXEC}'"
       WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
       COMMENT "Hot reload : ${EXEC} (Ctrl+C pour arrêter)"
       USES_TERMINAL
