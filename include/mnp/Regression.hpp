@@ -155,4 +155,5 @@ std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2,
  *        points (levée par moindresCarres : A^T A singulière).
  */
 std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre, int k = 2);
+
 } // namespace mnp

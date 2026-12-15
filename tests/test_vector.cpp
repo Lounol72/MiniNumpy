@@ -263,4 +263,41 @@ TEST_CASE("Vecteur : fabriques zeros et ones") {
   }
 }
 
+TEST_CASE("Vecteur : conversion toVec vers std::vector<double>") {
+  const mnp::Vector u({3, 0, 4});
+
+  SUBCASE("mêmes composantes, dans le même ordre") {
+    const std::vector<double> v = u.toVec();
+    REQUIRE(v.size() == u.size());
+    for (std::size_t i = 0; i < v.size(); ++i) {
+      CHECK(v[i] == u[static_cast<int>(i)]);
+    }
+  }
+  SUBCASE("aller-retour Vector → std::vector → Vector") {
+    CHECK(mnp::Vector(u.toVec()) == u);
+  }
+  SUBCASE("aller-retour std::vector → Vector → std::vector") {
+    const std::vector<double> v = {-1.5, 2.25, 1e-12, 7};
+    CHECK(mnp::Vector(v).toVec() == v); // copie exacte : == est sûr ici
+  }
+  SUBCASE("c'est une copie : la modifier ne change pas le Vector") {
+    std::vector<double> v = u.toVec();
+    v[0] = 99;
+    v.push_back(1);
+    CHECK(u == mnp::Vector({3, 0, 4}));
+    CHECK(u.size() == 3);
+  }
+  SUBCASE("la copie survit au Vector d'origine") {
+    std::vector<double> v;
+    {
+      mnp::Vector temporaire({1, 2});
+      v = temporaire.toVec();
+    }
+    CHECK(v == std::vector<double>{1, 2});
+  }
+  SUBCASE("vecteur à une composante") {
+    CHECK(mnp::Vector({5}).toVec() == std::vector<double>{5});
+  }
+}
+
 } // TEST_SUITE("Vector")
