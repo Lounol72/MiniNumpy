@@ -36,6 +36,17 @@ public:
   // ========================================================================
   // Propriétés
   // ========================================================================
+  /**
+   * @brief Copie des composantes dans un std::vector<double>
+   *
+   * Conversion inverse du constructeur explicit Vector(std::vector<double>).
+   * Sert aux frontières de l'API : passer un Vector aux fonctions qui prennent
+   * encore un std::vector<double> (solve, LuDecomposition, Regression).
+   *
+   * Renvoie une copie : la modifier ne change pas le Vector, et elle reste
+   * valide même si le Vector est détruit ou agrandi ensuite. Coût O(n).
+   */
+  std::vector<double> toVec() const{return m_eles;}
 
   std::size_t size() const { return m_eles.size(); }
 
