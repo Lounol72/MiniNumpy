@@ -1,4 +1,5 @@
 #include "mnp/Csv.hpp"
+#include "mnp/Erreurs.hpp"
 #include "mnp/Matrix.hpp"
 #include "mnp/Optimisation.hpp"
 #include "mnp/Vector.hpp"
@@ -42,26 +43,32 @@ static void demo() {
     std::cout << std::fixed << std::setprecision(2) << std::setw(5) << eta
               << " │ " << std::setw(7) << 1 - 20 * eta << " │ ";
 
-    // gradientPasfixe ne renvoie que le dernier point, mais elle appelle le
-    // gradient une fois par pas, au point actuel : cette lambda note le point
-    // au passage, puis renvoie la pente.
+    // L'observateur est appelé une fois par itération, au point actuel : il
+    // note le point (dans la limite de NB_MAX_POINTS) et le nombre
+    // d'itérations, que gradientPasfixe ne renvoie pas.
     int nb_points = 0;
-    const auto gradientEspion = [&](const mnp::Vector &p) {
+    int nb_iterations = 0;
+    const auto observateur = [&](int i, const mnp::Vector &p, double) {
+      nb_iterations = i + 1;
       if (nb_points < NB_MAX_POINTS) {
         points.push_back({eta, p[0], p[1]});
         nb_points++;
       }
-      return gradient(p);
     };
 
     // try DANS la boucle : un pas qui ne converge pas n'empêche pas d'essayer
-    // les suivants. Seule runtime_error est attendue ici, toute autre
-    // exception remonte jusqu'à main.
+    // les suivants. Seules Divergence et NonConvergence sont attendues ici,
+    // toute autre exception remonte jusqu'à main.
     try {
-      const mnp::Vector p = mnp::gradientPasfixe(x0, gradientEspion, eta);
-      std::cout << std::setprecision(6) << p << "\n";
-    } catch (const std::runtime_error &) {
-      std::cout << "n'a pas convergé\n";
+      const mnp::Vector p =
+          mnp::gradientPasfixe(x0, gradient, eta, mnp::NB_MAX_ITERATION,
+                               observateur);
+      std::cout << std::setprecision(6) << p << " en " << nb_iterations
+                << " itérations\n";
+    } catch (const mnp::Divergence &) {
+      std::cout << "a divergé après " << nb_iterations << " itérations\n";
+    } catch (const mnp::NonConvergence &) {
+      std::cout << "n'a pas convergé en " << nb_iterations << " itérations\n";
     }
   }
 
