@@ -18,7 +18,7 @@ public:
   /**
    * @brief Lit le fichier ligne par ligne, sans les fins de ligne (\n, \r\n)
    * @param retirerEntete si vrai, la première ligne n'est pas renvoyée
-   * @throw std::ios_base::failure si le fichier ne s'ouvre pas
+   * @throw mnp::FichierIntrouvable si le fichier ne s'ouvre pas
    */
   static std::vector<std::string> lireCsv(const std::string &path,
                                           bool retirerEntete = true);
@@ -28,7 +28,7 @@ public:
    *
    * Les lignes vides sont ignorées. Les numéros de ligne des messages
    * d'erreur sont ceux du fichier, en-tête compris (ligne 1).
-   * @throw std::ios_base::failure si le fichier ne s'ouvre pas
+   * @throw mnp::FichierIntrouvable si le fichier ne s'ouvre pas
    * @throw std::invalid_argument si aucune donnée, case vide, valeur qui
    *        n'est pas un nombre ou hors des limites d'un double, ou lignes
    *        de longueurs différentes
