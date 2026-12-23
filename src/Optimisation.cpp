@@ -14,15 +14,19 @@ gradientPasfixe(const mnp::Vector &x0,
                 const std::function<Vector(const Vector &)> &gradient,
                 const double &a, int nbMaxIterations,
                 const std::function<void(int, const Vector &, double)> &obs) {
-  if (a <= 0)
+  if (!(a > 0)) // rejette aussi NaN
     throw std::invalid_argument("le pas est trop petit");
   if (nbMaxIterations <= 0)
     throw std::invalid_argument(
         "le nombre maximal d'itérations doit être strictement positif");
   // x ← x − η·∇f(x)
   Vector res(x0);
-  for (int i = 0; i < nbMaxIterations; i++) {
+  // nbMaxIterations pas au plus, donc nbMaxIterations + 1 points examinés :
+  // le point atteint par le dernier pas est testé avant de conclure
+  for (int i = 0;; i++) {
     Vector g(gradient(res));
+    if (g.size() != res.size())
+      throw std::invalid_argument("le gradient n'a pas la taille de x");
     double norme = g.norme();
     if (obs)
       obs(i, res, norme);
@@ -31,6 +35,8 @@ gradientPasfixe(const mnp::Vector &x0,
           "la descente a divergé : norme du gradient infinie ou NaN");
     if (norme < PRECISION)
       return res;
+    if (i == nbMaxIterations)
+      break;
     for (size_t j = 0; j < res.size(); j++)
       res[j] -= a * g[j];
   }
@@ -44,14 +50,18 @@ methodeNewton(const mnp::Vector &x0,
               const std::function<Matrix(const Vector &)> &hessienne,
               const double &a, int nbMaxIterations,
               const std::function<void(int, const Vector &, double)> &obs) {
-  if (a <= 0)
+  if (!(a > 0)) // rejette aussi NaN
     throw std::invalid_argument("le pas a doit être strictement positif");
   if (nbMaxIterations <= 0)
     throw std::invalid_argument(
         "le nombre maximal d'itérations doit être strictement positif");
   mnp::Vector res(x0);
-  for (int i = 0; i < nbMaxIterations; i++) {
+  // nbMaxIterations pas au plus, donc nbMaxIterations + 1 points examinés :
+  // le point atteint par le dernier pas est testé avant de conclure
+  for (int i = 0;; i++) {
     Vector g(gradient(res));
+    if (g.size() != res.size())
+      throw std::invalid_argument("le gradient n'a pas la taille de x");
     double norme = g.norme();
     if (obs)
       obs(i, res, norme);
@@ -60,6 +70,8 @@ methodeNewton(const mnp::Vector &x0,
           "la méthode de Newton a divergé : norme du gradient infinie ou NaN");
     if (norme < PRECISION)
       return res;
+    if (i == nbMaxIterations)
+      break;
     Vector direction =
         mnp::Vector(mnp::LuDecomposition(hessienne(res)).resoudre(g.toVec()));
     for (size_t j = 0; j < res.size(); j++)

@@ -3,6 +3,8 @@
 #include "mnp/Erreurs.hpp"
 #include "mnp/Optimisation.hpp"
 
+#include <limits>
+
 // Tous les appels n'utilisent que trois arguments (x0, gradient, pas) : les
 // paramètres d'arrêt éventuels doivent donc avoir des valeurs par défaut.
 
@@ -200,14 +202,14 @@ TEST_CASE("Descente à pas fixe : observateur") {
       CHECK(std::isfinite(appels[k].norme));
   }
 
-  SUBCASE("non-convergence : un appel par itération, nbMaxIterations en tout") {
+  SUBCASE("non-convergence : 50 pas, donc 51 points examinés") {
     const auto gradient = [](const mnp::Vector &x) {
       return mnp::Vector({2 * (x[0] - 3)});
     };
     CHECK_THROWS_AS(
         mnp::gradientPasfixe(mnp::Vector({0}), gradient, 1, 50, noter),
         mnp::NonConvergence);
-    CHECK(appels.size() == 50);
+    CHECK(appels.size() == 51);
   }
 }
 
@@ -427,7 +429,72 @@ TEST_CASE("Newton : échecs en cours de route") {
     CHECK_THROWS_AS(mnp::methodeNewton(mnp::Vector({0, 0}), gradientExemple,
                                        hessienne, 0.5, 5, noter),
                     mnp::NonConvergence);
-    CHECK(normes.size() == 5);
+    CHECK(normes.size() == 6); // x0 + un point par pas
+  }
+}
+
+// Retours de relecture de la PR #19
+TEST_CASE("Le point atteint par le dernier pas autorisé est testé") {
+  SUBCASE("Newton : une quadratique avec nbMaxIterations = 1") {
+    const auto hessienne = [](const mnp::Vector &) {
+      return mnp::Matrix({{2, 0}, {0, 20}});
+    };
+    const mnp::Vector p = mnp::methodeNewton(mnp::Vector({0, 0}),
+                                             gradientExemple, hessienne, 1, 1);
+    CHECK(distance(p, mnp::Vector({3, -1})) < 1e-12);
+  }
+  SUBCASE("descente : g(x) = (x − 3)² avec a = 0,5 atteint 3 en un pas") {
+    const auto gradient = [](const mnp::Vector &p) {
+      return mnp::Vector({2 * (p[0] - 3)});
+    };
+    const mnp::Vector p =
+        mnp::gradientPasfixe(mnp::Vector({0}), gradient, 0.5, 1);
+    CHECK(distance(p, mnp::Vector({3})) < 1e-12);
+  }
+}
+
+TEST_CASE("Un pas NaN est refusé") {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const auto hessienne = [](const mnp::Vector &) {
+    return mnp::Matrix({{2, 0}, {0, 20}});
+  };
+  const mnp::Vector x0({0, 0});
+  CHECK_THROWS_AS(mnp::gradientPasfixe(x0, gradientExemple, nan),
+                  std::invalid_argument);
+  CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne, nan),
+                  std::invalid_argument);
+}
+
+TEST_CASE("Un gradient qui n'a pas la taille de x est refusé") {
+  const mnp::Vector x0({0, 0});
+  // gradient et hessienne cohérents entre eux, mais en 3D pour un x en 2D :
+  // la LU ne voit rien, seule la comparaison avec x le détecte
+  const auto gradient3 = [](const mnp::Vector &) {
+    return mnp::Vector({1, 1, 1});
+  };
+  const auto hessienne3 = [](const mnp::Vector &) {
+    return mnp::Matrix::identity(3);
+  };
+  const auto gradient1 = [](const mnp::Vector &) {
+    return mnp::Vector({1});
+  };
+  const auto hessienne1 = [](const mnp::Vector &) {
+    return mnp::Matrix::identity(1);
+  };
+
+  SUBCASE("Newton, gradient trop grand") {
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradient3, hessienne3),
+                    std::invalid_argument);
+  }
+  SUBCASE("Newton, gradient trop petit") {
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradient1, hessienne1),
+                    std::invalid_argument);
+  }
+  SUBCASE("descente, gradient trop grand ou trop petit") {
+    CHECK_THROWS_AS(mnp::gradientPasfixe(x0, gradient3, 0.1),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(mnp::gradientPasfixe(x0, gradient1, 0.1),
+                    std::invalid_argument);
   }
 }
 
