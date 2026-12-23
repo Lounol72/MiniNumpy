@@ -27,17 +27,20 @@ constexpr int NB_MAX_ITERATION = 10000;
  * @param x0 point de départ
  * @param gradient fonction qui renvoie ∇f(x), de même taille que x
  * @param a pas (taux d'apprentissage η), strictement positif
- * @param nbMaxIterations nombre maximal d'itérations, strictement positif.
- *        10 000 suffisent sur une vallée peu étroite ; sur Rosenbrock, il en
+ * @param nbMaxIterations nombre maximal de pas, strictement positif : le
+ *        point atteint par le dernier pas est encore testé. 10 000 suffisent sur une vallée peu étroite ; sur Rosenbrock, il en
  *        faut des dizaines de milliers.
  * @param obs observateur facultatif, appelé une fois par itération avec
  *        (i, x, ‖∇f(x)‖) : i compte à partir de 0, x est le point où le
  *        gradient vient d'être calculé, avant le pas. L'appel a lieu avant les
  *        tests d'arrêt : il voit donc x0 (i = 0), le point renvoyé (dernier
  *        appel), et le point où la descente a divergé, juste avant
- *        l'exception. En partant du minimum, il est appelé une seule fois.
+ *        l'exception. En partant du minimum, il est appelé une seule fois ;
+ *        au plus nbMaxIterations + 1 fois en tout.
  * @return le point x trouvé (et non la valeur f(x))
- * @throw std::invalid_argument si a <= 0 ou nbMaxIterations <= 0
+ * @throw std::invalid_argument si a n'est pas strictement positif (NaN
+ *        compris), si nbMaxIterations <= 0, ou si le gradient n'a pas la
+ *        taille de x
  * @throw mnp::Divergence si la norme du gradient devient infinie ou NaN
  * @throw mnp::NonConvergence si la pente n'est pas presque nulle après
  *        nbMaxIterations pas, sans diverger (oscillation, convergence trop
@@ -71,17 +74,20 @@ mnp::Vector gradientPasfixe(
  * @param hessienne fonction qui renvoie H(x), matrice carrée n×n, avec n la
  *        taille de x
  * @param a amortissement du pas, strictement positif ; 1 par défaut
- * @param nbMaxIterations nombre maximal d'itérations, strictement positif
+ * @param nbMaxIterations nombre maximal de pas, strictement positif : le
+ *        point atteint par le dernier pas est encore testé. Avec a = 1, une
+ *        quadratique est résolue avec nbMaxIterations = 1.
  * @param obs observateur facultatif, appelé une fois par itération avec
  *        (i, x, ‖∇f(x)‖), comme pour gradientPasfixe : i compte à partir de
  *        0, x est le point où le gradient vient d'être calculé, avant le pas.
  *        L'appel a lieu avant les tests d'arrêt : il voit x0 (i = 0), le
  *        point renvoyé (dernier appel), et le point où la méthode a divergé,
  *        juste avant l'exception. Sur une quadratique avec a = 1, il est
- *        appelé deux fois.
+ *        appelé deux fois. Au plus nbMaxIterations + 1 appels en tout.
  * @return le point x trouvé (et non la valeur f(x))
- * @throw std::invalid_argument si a <= 0 ou nbMaxIterations <= 0, ou si la
- *        hessienne n'a pas la taille de x
+ * @throw std::invalid_argument si a n'est pas strictement positif (NaN
+ *        compris), si nbMaxIterations <= 0, si le gradient n'a pas la taille
+ *        de x, ou si la hessienne n'est pas carrée de cette taille
  * @throw std::domain_error si la hessienne est singulière en un point où le
  *        gradient n'est pas encore presque nul (au point final, elle n'est
  *        pas calculée)
