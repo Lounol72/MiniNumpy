@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mnp/Matrix.hpp"
 #include "mnp/Vector.hpp"
 #include <functional>
 
@@ -43,7 +44,55 @@ constexpr int NB_MAX_ITERATION = 10000;
  *        lente)
  */
 mnp::Vector gradientPasfixe(
-    const mnp::Vector &x0, const std::function<Vector(Vector)> &gradient,
-    const double &a, int nbMaxIterations = NB_MAX_ITERATION,
+    const mnp::Vector &x0,
+    const std::function<Vector(const Vector &)> &gradient, const double &a,
+    int nbMaxIterations = NB_MAX_ITERATION,
+    const std::function<void(int, const Vector &, double)> &obs = nullptr);
+
+/**
+ * @brief Cherche un point où le gradient de f s'annule, par la méthode de
+ * Newton
+ *
+ * À chaque pas, résout H(x)·d = ∇f(x) (décomposition LU, sans inverser H),
+ * puis fait x ← x − a·d, à partir de x0. S'arrête dès que ‖∇f(x)‖ <
+ * PRECISION. f elle-même n'est pas demandée : seuls son gradient et sa
+ * hessienne servent. La dimension est celle de x0.
+ *
+ * Avec a = 1 (Newton pur), une fonction quadratique à hessienne inversible
+ * est résolue en un seul pas. Un a < 1 donne un Newton amorti : des pas plus
+ * courts, plus prudents loin de la solution.
+ *
+ * Newton cherche ∇f = 0, pas un minimum : contrairement à la descente de
+ * gradient, il peut converger vers un maximum ou un point col si la hessienne
+ * n'y est pas définie positive.
+ *
+ * @param x0 point de départ
+ * @param gradient fonction qui renvoie ∇f(x), de même taille que x
+ * @param hessienne fonction qui renvoie H(x), matrice carrée n×n, avec n la
+ *        taille de x
+ * @param a amortissement du pas, strictement positif ; 1 par défaut
+ * @param nbMaxIterations nombre maximal d'itérations, strictement positif
+ * @param obs observateur facultatif, appelé une fois par itération avec
+ *        (i, x, ‖∇f(x)‖), comme pour gradientPasfixe : i compte à partir de
+ *        0, x est le point où le gradient vient d'être calculé, avant le pas.
+ *        L'appel a lieu avant les tests d'arrêt : il voit x0 (i = 0), le
+ *        point renvoyé (dernier appel), et le point où la méthode a divergé,
+ *        juste avant l'exception. Sur une quadratique avec a = 1, il est
+ *        appelé deux fois.
+ * @return le point x trouvé (et non la valeur f(x))
+ * @throw std::invalid_argument si a <= 0 ou nbMaxIterations <= 0, ou si la
+ *        hessienne n'a pas la taille de x
+ * @throw std::domain_error si la hessienne est singulière en un point où le
+ *        gradient n'est pas encore presque nul (au point final, elle n'est
+ *        pas calculée)
+ * @throw mnp::Divergence si la norme du gradient devient infinie ou NaN
+ * @throw mnp::NonConvergence si le gradient n'est pas presque nul après
+ *        nbMaxIterations pas, sans diverger
+ */
+mnp::Vector methodeNewton(
+    const mnp::Vector &x0,
+    const std::function<Vector(const Vector &)> &gradient,
+    const std::function<Matrix(const Vector &)> &hessienne, const double &a = 1,
+    int nbMaxIterations = NB_MAX_ITERATION,
     const std::function<void(int, const Vector &, double)> &obs = nullptr);
 } // namespace mnp
