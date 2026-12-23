@@ -211,4 +211,224 @@ TEST_CASE("Descente à pas fixe : observateur") {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Méthode de Newton
+// ---------------------------------------------------------------------------
+
+TEST_CASE("Newton : une quadratique est résolue en un seul pas") {
+  std::vector<int> iterations;
+  const auto noter = [&iterations](int i, const mnp::Vector &, double) {
+    iterations.push_back(i);
+  };
+
+  SUBCASE("f(x, y) = (x - 3)² + 10(y + 1)², hessienne diag(2, 20)") {
+    const auto hessienne = [](const mnp::Vector &) {
+      return mnp::Matrix({{2, 0}, {0, 20}});
+    };
+    const mnp::Vector p =
+        mnp::methodeNewton(mnp::Vector({0, 0}), gradientExemple, hessienne, 1,
+                           mnp::NB_MAX_ITERATION, noter);
+    CHECK(distance(p, mnp::Vector({3, -1})) < 1e-12);
+    // i = 0 en x0, i = 1 au minimum : un pas, puis le test d'arrêt
+    CHECK(iterations == std::vector<int>({0, 1}));
+  }
+
+  SUBCASE("f(x) = ½xᵀAx − bᵀx, A non diagonale : le minimum est A⁻¹b") {
+    // A = [[4, 1], [1, 3]], b = (1, 2) : A⁻¹b = (1/11, 7/11)
+    const auto gradient = [](const mnp::Vector &x) {
+      return mnp::Vector({4 * x[0] + x[1] - 1, x[0] + 3 * x[1] - 2});
+    };
+    const auto hessienne = [](const mnp::Vector &) {
+      return mnp::Matrix({{4, 1}, {1, 3}});
+    };
+    const mnp::Vector p =
+        mnp::methodeNewton(mnp::Vector({10, -10}), gradient, hessienne, 1,
+                           mnp::NB_MAX_ITERATION, noter);
+    CHECK(distance(p, mnp::Vector({1.0 / 11, 7.0 / 11})) < 1e-12);
+    CHECK(iterations.size() == 2);
+  }
+}
+
+TEST_CASE("Newton : en 1D, la hessienne est une matrice 1×1") {
+  SUBCASE("√2 comme zéro de x² − 2 (dérivée 2x)") {
+    const auto g = [](const mnp::Vector &x) {
+      return mnp::Vector({x[0] * x[0] - 2});
+    };
+    const auto dg = [](const mnp::Vector &x) {
+      return mnp::Matrix({{2 * x[0]}});
+    };
+    const mnp::Vector p = mnp::methodeNewton(mnp::Vector({1}), g, dg);
+    REQUIRE(p.size() == 1);
+    CHECK(std::fabs(p[0] - std::sqrt(2.0)) < 1e-9);
+  }
+
+  // f(x) = x⁴ : en 0, gradient et hessienne sont nuls tous les deux
+  const auto gradient = [](const mnp::Vector &x) {
+    return mnp::Vector({4 * x[0] * x[0] * x[0]});
+  };
+  const auto hessienne = [](const mnp::Vector &x) {
+    return mnp::Matrix({{12 * x[0] * x[0]}});
+  };
+
+  SUBCASE("x⁴ en partant de 0 : renvoyé sans calculer la hessienne") {
+    // la hessienne y est singulière : si elle était résolue avant le test
+    // d'arrêt, on aurait une domain_error au lieu de la solution
+    int appels = 0;
+    const mnp::Vector p = mnp::methodeNewton(
+        mnp::Vector({0}), gradient, hessienne, 1, mnp::NB_MAX_ITERATION,
+        [&appels](int, const mnp::Vector &, double) { appels++; });
+    CHECK(p[0] == 0);
+    CHECK(appels == 1);
+  }
+  SUBCASE("x⁴ en partant de 1 : chaque pas multiplie x par 2/3") {
+    // convergence lente (linéaire) : le minimum n'est pas « simple »
+    const mnp::Vector p = mnp::methodeNewton(mnp::Vector({1}), gradient,
+                                             hessienne);
+    CHECK(std::fabs(p[0]) < 1e-3);
+  }
+}
+
+TEST_CASE("Newton : Rosenbrock, là où la descente à pas fixe peine") {
+  const auto gradient = [](const mnp::Vector &p) {
+    const double x = p[0];
+    const double y = p[1];
+    return mnp::Vector(
+        {-2 + 2 * x + 400 * x * x * x - 400 * x * y, 200 * (y - x * x)});
+  };
+  const auto hessienne = [](const mnp::Vector &p) {
+    const double x = p[0];
+    const double y = p[1];
+    return mnp::Matrix(
+        {{2 + 1200 * x * x - 400 * y, -400 * x}, {-400 * x, 200}});
+  };
+  int appels = 0;
+  const mnp::Vector p = mnp::methodeNewton(
+      mnp::Vector({-1.2, 1}), gradient, hessienne, 1, mnp::NB_MAX_ITERATION,
+      [&appels](int, const mnp::Vector &, double) { appels++; });
+  CHECK(distance(p, mnp::Vector({1, 1})) < 1e-6);
+  // la descente à pas fixe (0,0019) en demande plus de 10 000
+  CHECK(appels < 20);
+}
+
+TEST_CASE("Newton : cherche ∇f = 0, pas forcément un minimum") {
+  // f(x, y) = ln(y + 1) + xy (annale de Maths IA) : un seul point critique,
+  // (−1, 0), et c'est un point col (det H = −1 < 0)
+  const auto gradient = [](const mnp::Vector &p) {
+    return mnp::Vector({p[1], 1 / (p[1] + 1) + p[0]});
+  };
+  const auto hessienne = [](const mnp::Vector &p) {
+    const double u = p[1] + 1;
+    return mnp::Matrix({{0, 1}, {1, -1 / (u * u)}});
+  };
+  const mnp::Vector p =
+      mnp::methodeNewton(mnp::Vector({-0.9, 0.1}), gradient, hessienne);
+  CHECK(distance(p, mnp::Vector({-1, 0})) < 1e-6);
+}
+
+TEST_CASE("Newton amorti : a < 1, plus de pas, même solution") {
+  // sur une quadratique, chaque pas d'amortissement a multiplie l'écart
+  // à la solution par 1 − a
+  const auto hessienne = [](const mnp::Vector &) {
+    return mnp::Matrix({{2, 0}, {0, 20}});
+  };
+  int appels = 0;
+  const mnp::Vector p = mnp::methodeNewton(
+      mnp::Vector({0, 0}), gradientExemple, hessienne, 0.5,
+      mnp::NB_MAX_ITERATION,
+      [&appels](int, const mnp::Vector &, double) { appels++; });
+  CHECK(distance(p, mnp::Vector({3, -1})) < 1e-6);
+  CHECK(appels > 2);
+}
+
+TEST_CASE("Newton : arguments invalides") {
+  const auto hessienne = [](const mnp::Vector &) {
+    return mnp::Matrix({{2, 0}, {0, 20}});
+  };
+  const mnp::Vector x0({0, 0});
+
+  SUBCASE("a nul ou négatif") {
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne, 0),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne, -1),
+                    std::invalid_argument);
+  }
+  SUBCASE("nombre maximal d'itérations nul ou négatif") {
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne, 1, 0),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne, 1, -1),
+                    std::invalid_argument);
+  }
+  SUBCASE("hessienne qui n'a pas la taille de x") {
+    const auto hessienne3 = [](const mnp::Vector &) {
+      return mnp::Matrix::identity(3);
+    };
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne3),
+                    std::invalid_argument);
+  }
+  SUBCASE("hessienne non carrée") {
+    const auto hessienne23 = [](const mnp::Vector &) {
+      return mnp::Matrix::zeros(2, 3);
+    };
+    CHECK_THROWS_AS(mnp::methodeNewton(x0, gradientExemple, hessienne23),
+                    std::invalid_argument);
+  }
+}
+
+TEST_CASE("Newton : échecs en cours de route") {
+  std::vector<double> normes;
+  const auto noter = [&normes](int, const mnp::Vector &, double norme) {
+    normes.push_back(norme);
+  };
+
+  SUBCASE("hessienne singulière avant la solution : domain_error") {
+    // f(x, y) = (x − 3)² ne dépend pas de y : H = [[2, 0], [0, 0]], et tout
+    // le segment x = 3 est minimum
+    const auto gradient = [](const mnp::Vector &p) {
+      return mnp::Vector({2 * (p[0] - 3), 0});
+    };
+    const auto hessienne = [](const mnp::Vector &) {
+      return mnp::Matrix({{2, 0}, {0, 0}});
+    };
+    CHECK_THROWS_AS(mnp::methodeNewton(mnp::Vector({0, 0}), gradient,
+                                       hessienne, 1, mnp::NB_MAX_ITERATION,
+                                       noter),
+                    std::domain_error);
+    // l'observateur a vu x0 avant l'exception
+    CHECK(normes.size() == 1);
+  }
+
+  SUBCASE("gradient NaN : Divergence, vue par l'observateur") {
+    // f(x) = x·ln x − x : f′ = ln x, f″ = 1/x, minimum en 1. Depuis 5, le
+    // premier pas mène à 5 − 5·ln 5 < 0, où ln n'est pas défini
+    const auto gradient = [](const mnp::Vector &x) {
+      return mnp::Vector({std::log(x[0])});
+    };
+    const auto hessienne = [](const mnp::Vector &x) {
+      return mnp::Matrix({{1 / x[0]}});
+    };
+    CHECK_THROWS_AS(mnp::methodeNewton(mnp::Vector({5}), gradient, hessienne,
+                                       1, mnp::NB_MAX_ITERATION, noter),
+                    mnp::Divergence);
+    REQUIRE(normes.size() == 2);
+    CHECK(std::isfinite(normes[0]));
+    CHECK_FALSE(std::isfinite(normes[1]));
+
+    // depuis 2, le premier pas reste positif : le même Newton converge
+    const mnp::Vector p =
+        mnp::methodeNewton(mnp::Vector({2}), gradient, hessienne);
+    CHECK(std::fabs(p[0] - 1) < 1e-9);
+  }
+
+  SUBCASE("trop peu d'itérations : NonConvergence") {
+    // amorti à 0,5, l'écart ne fait que diminuer de moitié à chaque pas
+    const auto hessienne = [](const mnp::Vector &) {
+      return mnp::Matrix({{2, 0}, {0, 20}});
+    };
+    CHECK_THROWS_AS(mnp::methodeNewton(mnp::Vector({0, 0}), gradientExemple,
+                                       hessienne, 0.5, 5, noter),
+                    mnp::NonConvergence);
+    CHECK(normes.size() == 5);
+  }
+}
+
 } // TEST_SUITE("Optimisation")
