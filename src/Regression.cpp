@@ -122,4 +122,29 @@ std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre,
   return erreurs;
 }
 
+Vector ajusterParDescente(
+    const Matrix &points, int degre, double pas, int nbMaxIterations,
+    const std::function<void(int, const Vector &, double)> &obs) {
+  if (points.nbColonne() != 2)
+    throw std::invalid_argument("les points doivent avoir exactement 2 colonnes");
+  // A et y viennent des données : ils ne changent jamais pendant la descente.
+  const Matrix A = matriceVandermonde(points, degre);
+  const Matrix At = A.transpose();
+  const Vector y(points.getColonne(1));
+  const double N = points.nbLignes();
+
+  // Gradient de la MSE : ∇E(θ) = (2/N)·Aᵀ(Aθ − y).
+  // La descente ne donne que θ ; la lambda capture (&) le reste.
+  auto gradient = [&](const Vector &theta) {
+    // Matrix * vecteur donne une matrice à une colonne : on prend la colonne 0.
+    const Vector predictions((A * theta.toVec()).getColonne(0));
+    const Vector erreurs = predictions - y;
+    return (2.0 / N) * Vector((At * erreurs.toVec()).getColonne(0));
+  };
+
+  // Départ : tous les coefficients à 0, soit la courbe y = 0.
+  return gradientPasfixe(Vector::zeros(degre + 1), gradient, pas,
+                         nbMaxIterations, obs);
+}
+
 } // namespace mnp

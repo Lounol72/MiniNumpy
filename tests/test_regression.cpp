@@ -1,4 +1,6 @@
-// Tests : mnp::matriceVandermonde et mnp::Horner (régression polynomiale)
+// Tests : régression polynomiale (Vandermonde, Horner, MSE, validation
+// croisée, descente de gradient)
+#include "mnp/Erreurs.hpp"
 #include "mnp/Regression.hpp"
 #include "outils.hpp"
 
@@ -495,6 +497,67 @@ TEST_SUITE("Regression") {
       // dépend de ton choix (vérifier avant, ou laisser moindresCarres lever).
       const auto sept = points(7, [](double x) { return x * x; });
       CHECK_THROWS(mnp::mseValidationCroisee(sept, 5, 2));
+    }
+  }
+
+  // ajusterParDescente : même θ que moindresCarres, trouvé pas à pas.
+  TEST_CASE("Régression par descente de gradient") {
+    // Des points bruités (aucune courbe ne passe par tous), x déjà centrés.
+    const auto bruites = fabriquer(
+        {{-1.5, 2}, {-1, -1}, {-0.5, 1.5}, {0, 0.5}, {0.5, 4}, {1, 3}, {1.5, 7}});
+
+    SUBCASE("même solution que moindresCarres, degrés 0 à 2") {
+      for (int degre : {0, 1, 2}) {
+        CAPTURE(degre);
+        const auto exact = mnp::moindresCarres(
+            mnp::matriceVandermonde(bruites, degre), bruites.getColonne(1));
+        const auto theta = mnp::ajusterParDescente(bruites, degre).toVec();
+        REQUIRE(theta.size() == exact.size());
+        // La descente s'arrête quand la pente est presque nulle, pas nulle :
+        // on accepte un petit écart avec la solution exacte.
+        for (size_t i = 0; i < exact.size(); i++) {
+          CAPTURE(i);
+          CHECK(std::abs(theta[i] - exact[i]) < 1e-6);
+        }
+      }
+    }
+
+    SUBCASE("droite exacte : on retrouve y = x + 1") {
+      const auto theta =
+          mnp::ajusterParDescente(fabriquer({{1, 2}, {2, 3}}), 1);
+      verifier_solution(theta.toVec(), {1, 1});
+    }
+
+    SUBCASE("gradient au départ, calculé à la main") {
+      // Points (1, 2) et (2, 3), θ = (0, 0) : erreurs −2 et −3, donc
+      // ∇E = (2/2)·(−2·1 − 3·2, −2 − 3) = (−8, −5).
+      // Le premier pas mène alors à θ = −0,1·∇E = (0,8 ; 0,5).
+      std::vector<mnp::Vector> trajet;
+      mnp::ajusterParDescente(
+          fabriquer({{1, 2}, {2, 3}}), 1, 0.1, mnp::NB_MAX_ITERATION,
+          [&](int, const mnp::Vector &theta, double) { trajet.push_back(theta); });
+      REQUIRE(trajet.size() >= 2);
+      verifier_solution(trajet[0].toVec(), {0, 0});
+      verifier_solution(trajet[1].toVec(), {0.8, 0.5});
+    }
+
+    SUBCASE("grands x non normalisés : Divergence") {
+      const auto grands = fabriquer({{10, 1}, {20, 2}, {30, 4}});
+      CHECK_THROWS_AS(mnp::ajusterParDescente(grands, 1), mnp::Divergence);
+    }
+
+    SUBCASE("trop peu de pas : NonConvergence") {
+      CHECK_THROWS_AS(mnp::ajusterParDescente(bruites, 1, 0.1, 2),
+                      mnp::NonConvergence);
+    }
+
+    SUBCASE("arguments invalides : invalid_argument") {
+      CHECK_THROWS_AS(mnp::ajusterParDescente(fabriquer({{1}, {2}}), 1),
+                      std::invalid_argument);
+      CHECK_THROWS_AS(mnp::ajusterParDescente(bruites, -1),
+                      std::invalid_argument);
+      CHECK_THROWS_AS(mnp::ajusterParDescente(bruites, 1, 0),
+                      std::invalid_argument);
     }
   }
 }
