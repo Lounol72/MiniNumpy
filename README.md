@@ -14,7 +14,7 @@ Le but : réimplémenter en C++ le réseau de neurones du livre _Neural Networks
 | 3     | Systèmes linéaires          | Gauss avec pivot partiel, LU, déterminant, inverse              | OK      |
 | 4     | Moindres carrés             | régression linéaire et polynomiale, CSV, validation croisée     | OK      |
 | 5     | Aléatoire et Monte Carlo    | `mnp::Random`, `Matrix::random`, π par Monte Carlo, histogramme | OK      |
-| 6     | Optimisation                | descente de gradient, Newton                                    | à venir |
+| 6     | Optimisation                | descente de gradient, Newton, régression par descente           | OK      |
 | 7     | Valeurs propres et ACP      | puissance itérée, QR                                            | à venir |
 | 8     | Différentiation automatique | nombres duaux, mode inverse                                     | à venir |
 | 9     | Projet final                | le réseau de neurones de NNFS sur Fashion-MNIST                 | à venir |
