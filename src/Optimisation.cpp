@@ -9,6 +9,7 @@
 
 namespace mnp {
 
+// carnet: debutDescente
 mnp::Vector
 gradientPasfixe(const mnp::Vector &x0,
                 const std::function<Vector(const Vector &)> &gradient,
@@ -43,6 +44,7 @@ gradientPasfixe(const mnp::Vector &x0,
 
   throw NonConvergence("la descente n'a pas convergé");
 }
+// carnet: finDescente
 
 mnp::Vector
 methodeNewton(const mnp::Vector &x0,

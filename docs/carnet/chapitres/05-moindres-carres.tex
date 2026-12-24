@@ -536,11 +536,13 @@ pour la régression.
 
 La différence est dans la méthode : ici, on obtient le
 minimum d'un coup par une formule ; un réseau, lui, le
-cherche pas à pas par descente de gradient (étape 6),
+cherche pas à pas par descente de gradient
+(\cref{chap-optimisation}),
 parce que ses couches et ses activations ne donnent pas
-de formule exacte. Ce chapitre fournira donc un test :
+de formule exacte. Ce chapitre fournit donc un test :
 une descente de gradient sur ce neurone doit retrouver
-les $a$ et $b$ du \cref{thm-droite-mc}.
+les $a$ et $b$ du \cref{thm-droite-mc}. C'est vérifié à
+la \cref{sec-opt-regression}.
 
 \section{Implémentation}
 \label{sec-mc-implementation}

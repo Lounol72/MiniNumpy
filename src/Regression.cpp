@@ -122,6 +122,7 @@ std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre,
   return erreurs;
 }
 
+// carnet: debutRegressionDescente
 Vector ajusterParDescente(
     const Matrix &points, int degre, double pas, int nbMaxIterations,
     const std::function<void(int, const Vector &, double)> &obs) {
@@ -146,5 +147,6 @@ Vector ajusterParDescente(
   return gradientPasfixe(Vector::zeros(degre + 1), gradient, pas,
                          nbMaxIterations, obs);
 }
+// carnet: finRegressionDescente
 
 } // namespace mnp
