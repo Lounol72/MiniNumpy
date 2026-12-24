@@ -69,12 +69,21 @@ est construite. Les chapitres déjà rédigés :
           décomposition LU, déterminant et inverse.
           Ils servent aux moindres carrés et à
           l'optimisation.
+    \item \textbf{Moindres carrés}
+          (\cref{chap-moindres-carres}). Droite de
+          régression et régression polynomiale. C'est
+          le plus petit réseau possible : un seul
+          neurone, sans activation.
+    \item \textbf{Optimisation}
+          (\cref{chap-optimisation}). Descente de
+          gradient et méthode de Newton : trouver un
+          minimum pas à pas, quand aucune formule ne le
+          donne.
 \end{enumerate}
 
 Les chapitres à venir suivent les étapes du projet :
-moindres carrés, aléatoire et Monte Carlo,
-optimisation, valeurs propres, différentiation
-automatique. Viennent enfin les notions propres au
+aléatoire et Monte Carlo, valeurs propres,
+différentiation automatique. Viennent enfin les notions propres au
 réseau de neurones :
 \begin{enumerate}[resume]
     \item \textbf{Broadcasting.} La règle qui permet
@@ -94,7 +103,8 @@ réseau de neurones :
           partielles, gradient et dérivation en
           chaîne : comment chaque poids influe sur
           l'erreur.
-    \item \textbf{Descente de gradient.} Elle
+    \item \textbf{Entraînement.} La descente de
+          gradient du \cref{chap-optimisation}
           corrige les poids pas à pas pour faire
           baisser l'erreur ; c'est l'entraînement
           proprement dit.

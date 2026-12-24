@@ -1,4 +1,5 @@
 #include "mnp/Csv.hpp"
+#include "mnp/Erreurs.hpp"
 #include "mnp/Matrix.hpp"
 #include <charconv>
 #include <cstddef>
@@ -14,7 +15,7 @@ std::vector<std::string> Csv::lireCsv(const std::string &path,
                                       bool retirerEntete) {
   std::ifstream file(path);
   if (file.fail()) {
-    throw std::ios_base::failure("Error: file opening impossible :" + path);
+    throw FichierIntrouvable("Error: file opening impossible :" + path);
   }
   std::string line;
   std::vector<std::string> res;

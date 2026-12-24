@@ -1,0 +1,774 @@
+% =================================================
+% CHAPITRE : OPTIMISATION
+% =================================================
+
+\chapter{Optimisation}
+\label{chap-optimisation}
+
+\section{Le problème}
+
+On se donne une fonction $f : \R^n \to \R$, et on
+cherche un point $\vect{x}$ où elle est la plus petite
+possible. Au \cref{chap-moindres-carres}, le minimum
+s'obtenait d'un coup, en résolvant un système linéaire.
+Pour la plupart des fonctions, dont la perte d'un réseau
+de neurones, il n'existe pas de telle formule. On part
+alors d'un point $\vect{x}_0$, et on s'approche du
+minimum pas à pas :
+\[
+    \vect{x}_0 \to \vect{x}_1 \to \vect{x}_2 \to \cdots
+\]
+Deux méthodes sont étudiées ici. La \emph{descente de
+gradient} n'utilise que la pente de $f$ ; la
+\emph{méthode de Newton} utilise aussi sa courbure.
+
+\section{Gradient et hessienne}
+
+\subsection{Le gradient}
+
+\begin{definition}[Gradient]
+\label{def-gradient}
+Si $f$ est dérivable, son \emph{gradient} en
+$\vect{x}$ est le vecteur de ses dérivées partielles :
+\[
+    \nabla f(\vect{x}) =
+    \begin{pmatrix}
+        \dfrac{\partial f}{\partial x_1}(\vect{x}) \\
+        \vdots \\
+        \dfrac{\partial f}{\partial x_n}(\vect{x})
+    \end{pmatrix}
+    \in \R^n.
+\]
+\end{definition}
+
+Pour calculer $\partial f / \partial x_i$, on dérive par
+rapport à $x_i$ en traitant les autres variables comme
+des constantes. Le gradient décrit $f$ autour de
+$\vect{x}$ : pour un petit déplacement $\vect{h}$,
+\[
+    f(\vect{x} + \vect{h})
+    \approx f(\vect{x}) + \nabla f(\vect{x}) \cdot \vect{h}.
+\]
+
+\begin{proposition}[Plus forte pente]
+\label[proposition]{prop-plus-forte-pente}
+Si $\nabla f(\vect{x}) \neq \vect{0}$, alors parmi tous
+les déplacements de même longueur, $f$ augmente le plus
+vite dans la direction de $\nabla f(\vect{x})$, et
+diminue le plus vite dans la direction opposée.
+\end{proposition}
+
+\begin{proof}
+Soit $\vect{h}$ de longueur fixée, et $\varphi$ l'angle
+entre $\vect{h}$ et $\nabla f(\vect{x})$. La variation de
+$f$ est, au premier ordre,
+\[
+    \nabla f(\vect{x}) \cdot \vect{h}
+    = \norm{\nabla f(\vect{x})} \, \norm{\vect{h}} \cos\varphi.
+\]
+Seul $\cos\varphi$ dépend de la direction. Il est maximal
+pour $\varphi = 0$ (même sens que le gradient) et minimal
+pour $\varphi = \pi$ (sens opposé).
+\end{proof}
+
+\begin{definition}[Point critique]
+Un \emph{point critique} de $f$ est un point où
+$\nabla f(\vect{x}) = \vect{0}$.
+\end{definition}
+
+Un minimum est toujours un point critique : sinon, un
+petit pas dans la direction $-\nabla f$ ferait encore
+baisser $f$. La réciproque est fausse, comme le montre
+la hessienne.
+
+\subsection{La hessienne}
+
+\begin{definition}[Hessienne]
+Si $f$ est deux fois dérivable, sa \emph{hessienne} est
+la matrice $n \times n$ de ses dérivées secondes :
+\[
+    H(\vect{x})_{ij} =
+    \frac{\partial^2 f}{\partial x_i \, \partial x_j}(\vect{x}).
+\]
+Si ces dérivées sont continues, $H$ est symétrique.
+\end{definition}
+
+Une valeur propre $\lambda$ de $H$ est la courbure de $f$
+dans la direction du vecteur propre associé. En un point
+critique :
+\begin{itemize}
+    \item toutes les valeurs propres sont strictement
+          positives : $f$ remonte dans toutes les
+          directions, c'est un \emph{minimum local} ;
+    \item elles sont toutes strictement négatives : c'est
+          un \emph{maximum local} ;
+    \item il y en a des deux signes : c'est un
+          \emph{point col}, minimum dans une direction et
+          maximum dans une autre.
+\end{itemize}
+En dimension $2$, $\det H$ est le produit des deux valeurs
+propres : $\det H < 0$ signale donc un point col.
+
+\begin{definition}[Convexité]
+Une fonction deux fois dérivable est \emph{convexe} si,
+en tout point, toutes les valeurs propres de sa hessienne
+sont positives ou nulles.
+\end{definition}
+
+\begin{remark}
+Pour une fonction convexe, tout point critique est un
+minimum \emph{global}. C'est le cas de l'erreur
+quadratique d'une régression
+(\cref{sec-opt-regression}), mais pas de la perte d'un
+réseau de neurones.
+\end{remark}
+
+\section{La descente de gradient}
+\label{sec-opt-descente}
+
+\begin{methodbox}
+Le gradient pointe vers le haut : on avance dans le sens
+opposé. À partir de $\vect{x}_0$, on répète
+\[
+    \vect{x}_{k+1} = \vect{x}_k - \eta \, \nabla f(\vect{x}_k),
+\]
+et on s'arrête quand la pente est presque nulle :
+$\norm{\nabla f(\vect{x}_k)} < 10^{-9}$ dans MiniNumpy.
+Le réel $\eta > 0$ est le \emph{pas}, appelé \emph{taux
+d'apprentissage} dans les réseaux de neurones.
+\end{methodbox}
+
+C'est $\eta$ qui est fixe, pas la distance parcourue. Le
+déplacement mesure $\eta \norm{\nabla f(\vect{x}_k)}$ : il
+raccourcit de lui-même quand la pente s'adoucit.
+
+\begin{example}[Deux pas à la main]
+\label[example]{ex-opt-main}
+Soit $f(x, y) = (x - 3)^2 + 10(y + 1)^2$. C'est une somme
+de carrés, nulle seulement en $(3, -1)$ : le minimum est
+là. On calcule
+\[
+    \nabla f(x, y) =
+    \begin{pmatrix} 2(x - 3) \\ 20(y + 1) \end{pmatrix},
+    \qquad
+    H =
+    \begin{pmatrix} 2 & 0 \\ 0 & 20 \end{pmatrix}.
+\]
+La hessienne est la même partout. On part de $(0, 0)$
+avec $\eta = \num{0.05}$ :
+\begin{align*}
+    \nabla f(0, 0) &= (-6, 20),
+    & \vect{x}_1 &= (0, 0) - \num{0.05}\,(-6, 20)
+                  = (\num{0.3} \,;\, -1), \\
+    \nabla f(\num{0.3} \,;\, -1) &= (\num{-5.4} \,;\, 0),
+    & \vect{x}_2 &= (\num{0.3} \,;\, -1) - \num{0.05}\,(\num{-5.4} \,;\, 0)
+                  = (\num{0.57} \,;\, -1).
+\end{align*}
+L'ordonnée est exacte dès le premier pas, alors que
+l'abscisse avance lentement. La section suivante explique
+pourquoi.
+\end{example}
+
+\section{Choisir le pas}
+\label{sec-opt-pas}
+
+\subsection{Le pas limite}
+
+Dans l'\cref{ex-opt-main}, on suit l'écart au minimum pour
+chaque coordonnée :
+\begin{align*}
+    x_{k+1} - 3 &= (x_k - 3) - 2\eta (x_k - 3)
+                 = (1 - 2\eta)(x_k - 3), \\
+    y_{k+1} + 1 &= (y_k + 1) - 20\eta (y_k + 1)
+                 = (1 - 20\eta)(y_k + 1).
+\end{align*}
+À chaque pas, l'écart est multiplié par un facteur
+constant, $1 - 2\eta$ ou $1 - 20\eta$. Les nombres $2$ et
+$20$ sont les valeurs propres de $H$, et ce n'est pas un
+hasard.
+
+\begin{theorem}[Pas limite]
+\label[theorem]{thm-pas-limite}
+Soit $f$ une fonction quadratique dont la hessienne $H$
+est constante, de valeurs propres
+$0 < \lambda_{\min} \leq \dots \leq \lambda_{\max}$. La
+descente de gradient à pas fixe converge vers le minimum
+depuis tout point de départ si et seulement si
+\[
+    0 < \eta < \frac{2}{\lambda_{\max}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Notons $\vect{x}^*$ le minimum et
+$\vect{e}_k = \vect{x}_k - \vect{x}^*$ l'écart. Comme $f$
+est quadratique et que $\nabla f(\vect{x}^*) = \vect{0}$,
+on a $\nabla f(\vect{x}_k) = H \vect{e}_k$, donc
+\[
+    \vect{e}_{k+1} = \vect{e}_k - \eta H \vect{e}_k
+    = (I - \eta H)\, \vect{e}_k.
+\]
+La matrice $H$ est symétrique : elle a une base
+orthonormée de vecteurs propres. Dans cette base, la
+composante de l'écart associée à $\lambda_i$ est
+multipliée par $1 - \eta\lambda_i$ à chaque pas. Elle
+tend vers $0$ quel que soit le départ si et seulement si
+$\abs{1 - \eta\lambda_i} < 1$, c'est-à-dire
+$0 < \eta < 2/\lambda_i$. La condition la plus stricte est
+celle de $\lambda_{\max}$.
+\end{proof}
+
+Le signe du facteur $1 - \eta\lambda_i$ se voit sur la
+trajectoire : s'il est positif, on approche du minimum
+toujours du même côté ; s'il est négatif, on le dépasse à
+chaque pas, et la trajectoire \emph{zigzague}.
+
+\subsection{L'expérience}
+
+Ici $\lambda_{\max} = 20$, donc le pas limite est
+$2/20 = \num{0.1}$. La démo \texttt{apps/descente.cpp}
+essaie quatre pas depuis $(0, 0)$ :
+\begin{center}
+\begin{tabular}{@{}cccl@{}}
+    \toprule
+    $\eta$ & $1 - 2\eta$ & $1 - 20\eta$ & Résultat \\
+    \midrule
+    \num{0.01} & \num{0.98} & \num{0.8} & converge en \num{1115} pas \\
+    \num{0.05} & \num{0.90} & \num{0} & converge en \num{214} pas \\
+    \num{0.09} & \num{0.82} & \num{-0.8} & converge en \num{114} pas, en zigzag \\
+    \num{0.11} & \num{0.78} & \num{-1.2} & diverge \\
+    \bottomrule
+\end{tabular}
+\end{center}
+Avec $\eta = \num{0.05}$, le facteur de $y$ est nul : $y$
+est exact en un pas, comme dans
+l'\cref{ex-opt-main}. C'est alors $x$ qui décide du nombre
+total de pas.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../../sorties/descente.png}
+    \caption{Descente de gradient sur
+    $f(x, y) = (x - 3)^2 + 10(y + 1)^2$ pour quatre pas,
+    sur les lignes de niveau de $f$.}
+    \label{fig-opt-descente}
+\end{figure}
+
+\begin{example}[Prévoir le nombre de pas]
+Pour $\eta = \num{0.05}$, la première composante du
+gradient vaut $6$ au départ (en valeur absolue) et est
+multipliée par $\num{0.9}$ à chaque pas. On s'arrête quand
+$6 \times \num{0.9}^k < 10^{-9}$, soit
+\[
+    k > \frac{\ln(6 \cdot 10^9)}{-\ln(\num{0.9})}
+    \approx \num{213.7}.
+\]
+On prévoit $214$ pas : c'est exactement ce que mesure la
+démo.
+\end{example}
+
+\begin{importantbox}
+La direction la plus \emph{courbée} ($\lambda_{\max}$)
+limite le pas ; la direction la plus \emph{plate}
+($\lambda_{\min}$) décide de la durée. Plus le rapport
+$\lambda_{\max} / \lambda_{\min}$ est grand, plus la
+descente est lente. Ce rapport est le conditionnement
+$\kappa(H)$ du \cref{chap-systemes}.
+\end{importantbox}
+
+\section{Une fonction difficile : Rosenbrock}
+\label{sec-opt-rosenbrock}
+
+La fonction de Rosenbrock est un test classique des
+méthodes d'optimisation :
+\[
+    f(x, y) = (1 - x)^2 + 100\,(y - x^2)^2.
+\]
+Son minimum est en $(1, 1)$, au fond d'une vallée étroite
+et courbe qui suit $y = x^2$. En dérivant :
+\[
+    \nabla f(x, y) =
+    \begin{pmatrix}
+        -2(1 - x) - 400x(y - x^2) \\
+        200(y - x^2)
+    \end{pmatrix},
+    \quad
+    H(x, y) =
+    \begin{pmatrix}
+        2 + 1200x^2 - 400y & -400x \\
+        -400x & 200
+    \end{pmatrix}.
+\]
+
+Cette fois, $H$ dépend du point. Mais près du minimum, $f$
+ressemble à une fonction quadratique de hessienne
+\[
+    H(1, 1) =
+    \begin{pmatrix} 802 & -400 \\ -400 & 200 \end{pmatrix}.
+\]
+Ses valeurs propres sont les racines de
+$\lambda^2 - 1002\lambda + 400 = 0$ (trace $1002$,
+déterminant $802 \times 200 - 400^2 = 400$) :
+\[
+    \lambda_{\min} \approx \num{0.399},
+    \qquad
+    \lambda_{\max} \approx \num{1001.6},
+    \qquad
+    \frac{\lambda_{\max}}{\lambda_{\min}} \approx \num{2508}.
+\]
+Le \cref{thm-pas-limite} prévoit donc un pas limite
+$2/\lambda_{\max} \approx \num{0.001996}$ près du minimum.
+La démo \texttt{apps/rosenbrock.cpp} part du point
+habituel $(\num{-1.2} \,;\, 1)$ :
+\begin{center}
+\begin{tabular}{@{}cl@{}}
+    \toprule
+    $\eta$ & Résultat \\
+    \midrule
+    \num{0.0002} & converge en \num{246912} pas \\
+    \num{0.0010} & converge en \num{49370} pas \\
+    \num{0.0019} & converge en \num{25952} pas \\
+    \num{0.0021} & pas de convergence en \num{400000} pas \\
+    \bottomrule
+\end{tabular}
+\end{center}
+La limite prévue est bien entre $\num{0.0019}$ et
+$\num{0.0021}$.
+
+\begin{remark}
+Au-delà de la limite, la descente n'explose pas ici, au
+contraire de l'exemple précédent : elle oscille sans fin
+autour du minimum, à environ $\num{0.07}$. Le
+\cref{thm-pas-limite} ne vaut que pour une fonction
+quadratique ; plus loin du minimum, la courbure change et
+retient la trajectoire.
+\end{remark}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../../sorties/rosenbrock.png}
+    \caption{Descente de gradient sur la fonction de
+    Rosenbrock. Après la chute dans la vallée, un point
+    sur $200$ est tracé.}
+    \label{fig-opt-rosenbrock}
+\end{figure}
+
+\section{La méthode de Newton}
+\label{sec-opt-newton}
+
+\subsection{En dimension 1}
+
+Pour trouver un zéro de $g : \R \to \R$, on remplace $g$
+par sa tangente en $x_k$ et on prend le zéro de cette
+tangente :
+\[
+    x_{k+1} = x_k - \frac{g(x_k)}{g'(x_k)}.
+\]
+
+\begin{example}[Calculer $\sqrt{2}$]
+\label[example]{ex-opt-racine}
+$\sqrt{2}$ est un zéro de $g(x) = x^2 - 2$, avec
+$g'(x) = 2x$. Depuis $x_0 = 1$ :
+\begin{align*}
+    x_1 &= 1 - \frac{-1}{2} = \frac{3}{2}, \\
+    x_2 &= \frac{3}{2} - \frac{1/4}{3} = \frac{17}{12}
+         = \num{1.4166}\ldots
+\end{align*}
+Les écarts à $\sqrt{2}$ sont ensuite :
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+    \toprule
+    $k$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+    \midrule
+    écart & $\num{0.41}$ & $\num{0.086}$
+          & $\num{2.5e-3}$ & $\num{2.1e-6}$ & $\num{1.6e-12}$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+À partir de $k = 2$, le nombre de chiffres exacts double à
+peu près à chaque pas : la convergence est
+\emph{quadratique}.
+\end{example}
+
+\subsection{En dimension $n$}
+
+Pour minimiser $f$, on cherche un zéro de $\nabla f$. La
+hessienne joue le rôle de la dérivée :
+\[
+    \nabla f(\vect{x}_k + \vect{h})
+    \approx \nabla f(\vect{x}_k) + H(\vect{x}_k)\, \vect{h}.
+\]
+
+\begin{methodbox}
+À chaque pas, on résout le système linéaire
+\[
+    H(\vect{x}_k)\, \vect{d} = \nabla f(\vect{x}_k),
+\]
+puis on pose $\vect{x}_{k+1} = \vect{x}_k - \vect{d}$. On
+ne calcule pas $H^{-1}$ : on utilise la décomposition LU
+du \cref{chap-systemes}.
+\end{methodbox}
+
+\begin{proposition}
+\label[proposition]{prop-newton-quadratique}
+Si $f$ est quadratique, de hessienne $H$ inversible, la
+méthode de Newton trouve son point critique en
+\emph{un seul} pas.
+\end{proposition}
+
+\begin{proof}
+Soit $\vect{x}^*$ le point critique. On a
+$\nabla f(\vect{x}_0) = H(\vect{x}_0 - \vect{x}^*)$, donc
+la solution de $H\vect{d} = \nabla f(\vect{x}_0)$ est
+$\vect{d} = \vect{x}_0 - \vect{x}^*$, et
+$\vect{x}_1 = \vect{x}_0 - \vect{d} = \vect{x}^*$.
+\end{proof}
+
+Sur l'\cref{ex-opt-main}, $\nabla f(0, 0) = (-6, 20)$ et
+$H = \begin{psmallmatrix} 2 & 0 \\ 0 & 20 \end{psmallmatrix}$
+donnent $\vect{d} = (-3, 1)$, donc
+$\vect{x}_1 = (3, -1)$ : c'est le minimum. Diviser par la
+courbure corrige la différence d'échelle entre $x$ et $y$
+qui ralentissait la descente de gradient.
+
+\subsection{Newton sur Rosenbrock}
+
+Depuis $(\num{-1.2} \,;\, 1)$, Newton converge en $7$ pas, là
+où la descente de gradient en demandait au moins
+\num{25952} pour les pas essayés :
+\begin{center}
+\begin{tabular}{@{}crrl@{}}
+    \toprule
+    $k$ & \multicolumn{1}{c}{$x_k$} & \multicolumn{1}{c}{$y_k$}
+        & $\norm{\nabla f(\vect{x}_k)}$ \\
+    \midrule
+    0 & \num{-1.2000} & \num{1.0000} & \num{2.3e2} \\
+    1 & \num{-1.1752} & \num{1.3806} & \num{4.6e0} \\
+    2 & \num{0.7631} & \num{-3.1750} & \num{1.4e3} \\
+    3 & \num{0.7634} & \num{0.5828} & \num{4.7e-1} \\
+    4 & \num{0.9999} & \num{0.9440} & \num{2.5e1} \\
+    5 & \num{0.9999} & \num{0.9999} & \num{8.6e-6} \\
+    6 & \num{0.9999} & \num{0.9999} & \num{8.3e-9} \\
+    7 & \num{0.9999} & \num{0.9999} & \num{5.7e-14} \\
+    \bottomrule
+\end{tabular}
+\end{center}
+(Les coordonnées sont tronquées à quatre décimales.) La
+norme du gradient ne baisse pas régulièrement : au pas
+$2$, Newton saute loin de la vallée avant d'y revenir.
+
+\subsection{Les limites de Newton}
+
+\begin{importantbox}
+Newton cherche $\nabla f = \vect{0}$, pas un minimum. Il
+peut converger vers un maximum ou un point col.
+\end{importantbox}
+
+\begin{example}[Un point col]
+Soit $f(x, y) = \ln(y + 1) + xy$, pour $y > -1$. On a
+\[
+    \nabla f(x, y) =
+    \begin{pmatrix} y \\ \frac{1}{y + 1} + x \end{pmatrix},
+    \qquad
+    H(x, y) =
+    \begin{pmatrix} 0 & 1 \\ 1 & -\frac{1}{(y + 1)^2} \end{pmatrix}.
+\]
+Le gradient s'annule seulement en $(-1, 0)$. Or
+$\det H = -1 < 0$ : c'est un point col. Partie de
+$(\num{-0.9} \,;\, \num{0.1})$, la méthode de Newton y converge
+quand même.
+\end{example}
+
+Deux autres limites :
+\begin{itemize}
+    \item si $H(\vect{x}_k)$ est singulière, le système
+          n'a pas de solution unique et la méthode
+          s'arrête ;
+    \item pour $n$ paramètres, $H$ a $n^2$ coefficients et
+          la résolution coûte $O(n^3)$. Un réseau d'un
+          million de poids demanderait une hessienne de
+          $10^{12}$ coefficients : c'est pour cela qu'on
+          l'entraîne par descente de gradient.
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+    \toprule
+    & Descente de gradient & Newton \\
+    \midrule
+    Utilise & $\nabla f$ & $\nabla f$ et $H$ \\
+    Coût d'un pas, hors calcul de $\nabla f$ et $H$
+        & $O(n)$ & $O(n^3)$ \\
+    Nombre de pas & souvent grand & très petit près de la solution \\
+    Réglage & le pas $\eta$ & aucun (ou un amortissement) \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Application : la régression par descente}
+\label{sec-opt-regression}
+
+\subsection{Le gradient de l'erreur}
+
+On reprend la régression du \cref{chap-moindres-carres} :
+$N$ points $(x_i, y_i)$ et une droite $y = ax + b$. Les
+points sont fixes. Ce qui varie pendant la descente, c'est
+la droite, donc $\vect{\theta} = (a, b)^\top$. On minimise
+l'erreur quadratique moyenne :
+\[
+    E(a, b) = \frac{1}{N} \sum_{i=1}^{N} e_i^2,
+    \qquad
+    e_i = a x_i + b - y_i.
+\]
+Comme $\partial e_i / \partial a = x_i$ et
+$\partial e_i / \partial b = 1$, on obtient
+\[
+    \frac{\partial E}{\partial a}
+    = \frac{2}{N} \sum_{i=1}^{N} e_i x_i,
+    \qquad
+    \frac{\partial E}{\partial b}
+    = \frac{2}{N} \sum_{i=1}^{N} e_i.
+\]
+
+Avec la matrice $A$ de la \cref{sec-mc-matrices}, une
+seule formule convient pour tous les degrés.
+
+\begin{theorem}[Gradient de l'erreur quadratique]
+\label[theorem]{thm-gradient-mse}
+Pour $E(\vect{\theta}) = \frac{1}{N}
+\norm{A\vect{\theta} - \vect{y}}^2$, on a
+\[
+    \nabla E(\vect{\theta})
+    = \frac{2}{N} A^\top (A\vect{\theta} - \vect{y}),
+    \qquad
+    H = \frac{2}{N} A^\top A.
+\]
+\end{theorem}
+
+\begin{proof}
+On développe le carré de la norme pour un déplacement
+$\vect{h}$ :
+\[
+    E(\vect{\theta} + \vect{h})
+    = E(\vect{\theta})
+    + \frac{2}{N} (A\vect{\theta} - \vect{y}) \cdot (A\vect{h})
+    + \frac{1}{N} \norm{A\vect{h}}^2.
+\]
+Le terme du milieu s'écrit
+$\frac{2}{N} \bigl(A^\top (A\vect{\theta} - \vect{y})\bigr)
+\cdot \vect{h}$ : ce qui multiplie $\vect{h}$ est le
+gradient. Le dernier terme vaut
+$\frac{1}{2} \vect{h}^\top \bigl(\frac{2}{N} A^\top A\bigr)
+\vect{h}$, ce qui donne la hessienne.
+\end{proof}
+
+\begin{remark}
+Annuler ce gradient redonne
+$A^\top A \vect{\theta} = A^\top \vect{y}$, les équations
+normales du \cref{thm-equations-normales}. De plus,
+$\vect{h}^\top H \vect{h} = \frac{2}{N} \norm{A\vect{h}}^2
+\geq 0$ : $E$ est convexe, donc la descente ne peut pas
+rester coincée dans un mauvais minimum local.
+\end{remark}
+
+\begin{example}[Un pas à la main]
+\label[example]{ex-opt-regression}
+Les points $(1, 2)$ et $(2, 3)$, depuis
+$\vect{\theta} = (0, 0)$. La droite prédit $0$ partout,
+donc $\vect{e} = (-2, -3)$, et
+\[
+    \nabla E =
+    \frac{2}{2}
+    \begin{pmatrix} 1 & 2 \\ 1 & 1 \end{pmatrix}
+    \begin{pmatrix} -2 \\ -3 \end{pmatrix}
+    =
+    \begin{pmatrix} -8 \\ -5 \end{pmatrix}.
+\]
+Avec $\eta = \num{0.1}$, le premier pas mène à
+$\vect{\theta} = (\num{0.8} \,;\, \num{0.5})$. La descente
+continue jusqu'à $(1, 1)$, la droite $y = x + 1$ qui passe
+par les deux points.
+\end{example}
+
+\subsection{Normaliser les données}
+
+Sur les distances de freinage (\cref{sec-mc-cars}), les
+vitesses vont de $4$ à $25$. La hessienne
+$\frac{2}{N} A^\top A$ a pour valeurs propres
+$\lambda_{\min} \approx \num{0.206}$ et
+$\lambda_{\max} \approx \num{530.9}$ : le pas limite est
+d'environ $\num{0.003767}$. Avec $\eta = \num{0.0037}$, il
+faut \num{28823} pas ; avec $\eta = \num{0.0038}$, la
+descente diverge.
+
+On remplace donc $x$ par
+\[
+    z = \frac{x - \bar{x}}{s},
+    \qquad
+    s = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (x_i - \bar{x})^2}.
+\]
+Alors $\sum z_i = 0$ et $\sum z_i^2 = N$, et pour une
+droite la hessienne devient
+\[
+    H = \frac{2}{N}
+    \begin{pmatrix}
+        \sum z_i^2 & \sum z_i \\
+        \sum z_i & N
+    \end{pmatrix}
+    =
+    \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}.
+\]
+Les deux directions ont la même courbure : il n'y a plus
+de direction lente. Le rapport
+$\lambda_{\max} / \lambda_{\min}$ passe d'environ
+\num{2571} à $1$.
+
+Avec $\eta = \num{0.1}$, la descente retrouve la solution
+exacte de \cpp|mnp::moindresCarres| :
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+    \toprule
+    Modèle & Nombre de pas & Écart avec la solution exacte \\
+    \midrule
+    droite & $114$ & $\num{4.2e-10}$ \\
+    parabole & $240$ & $\num{1.0e-9}$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+
+La droite obtenue est $y = \alpha z + \beta$. En
+remplaçant $z$ par sa définition, on revient aux vitesses
+de départ :
+\[
+    a = \frac{\alpha}{s},
+    \qquad
+    b = \beta - a\bar{x},
+    \qquad\text{soit}\qquad
+    y \approx \num{3.932}\,x - \num{17.579}.
+\]
+C'est la droite de la \cref{sec-mc-cars}.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../../sorties/regression_polynomiale_cars.png}
+    \caption{Droite et parabole obtenues par descente de
+    gradient. Les pointillés sont les ajustements calculés
+    par gnuplot, de son côté.}
+    \label{fig-opt-regression}
+\end{figure}
+
+\section{Vérifier un gradient}
+\label{sec-opt-differences}
+
+Une erreur de signe ou de facteur dans un gradient calculé
+à la main est vite arrivée. On peut le comparer à une
+approximation numérique, qui ne demande que $f$. Avec
+$\vect{u}_i$ le vecteur qui vaut $1$ en position $i$ et
+$0$ ailleurs :
+\begin{align*}
+    \text{décentrée :} \quad
+    \frac{\partial f}{\partial x_i}(\vect{x})
+    &\approx \frac{f(\vect{x} + h\vect{u}_i) - f(\vect{x})}{h}, \\
+    \text{centrée :} \quad
+    \frac{\partial f}{\partial x_i}(\vect{x})
+    &\approx \frac{f(\vect{x} + h\vect{u}_i)
+                 - f(\vect{x} - h\vect{u}_i)}{2h}.
+\end{align*}
+La formule de Taylor donne une erreur en $O(h)$ pour la
+première et en $O(h^2)$ pour la seconde. Mais un $h$ trop
+petit fait soustraire deux nombres presque égaux, et
+l'erreur d'arrondi, de l'ordre de $\varepsilon / h$,
+l'emporte. Pour la dérivée de $\sin$ en $1$ :
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+    \toprule
+    $h$ & Erreur décentrée & Erreur centrée \\
+    \midrule
+    $10^{-1}$ & $\num{4.3e-2}$ & $\num{9.0e-4}$ \\
+    $10^{-3}$ & $\num{4.2e-4}$ & $\num{9.0e-8}$ \\
+    $10^{-5}$ & $\num{4.2e-6}$ & $\num{1.1e-11}$ \\
+    $10^{-8}$ & $\num{3.0e-9}$ & $\num{2.6e-9}$ \\
+    $10^{-11}$ & $\num{1.2e-6}$ & $\num{1.2e-6}$ \\
+    \bottomrule
+\end{tabular}
+\end{center}
+La formule centrée est la meilleure, avec $h$ autour de
+$10^{-5}$. Le gradient numérique n'est pas encore dans
+MiniNumpy ; il servira à vérifier la rétropropagation.
+
+\section{Utilité dans le projet}
+
+Entraîner un réseau de neurones, c'est faire une descente
+de gradient sur sa fonction de perte~\cite{nnfs}. La
+régression de la \cref{sec-opt-regression} en est la
+version la plus simple : un neurone, un poids $a$ et un
+biais $b$. Pour un vrai réseau, la boucle reste la même et
+trois choses changent :
+\begin{itemize}
+    \item le gradient est calculé par
+          \emph{rétropropagation}, car aucune formule
+          directe ne le donne ;
+    \item la perte n'est plus convexe : on peut s'arrêter
+          dans un minimum local, ou ralentir près d'un
+          point col ;
+    \item le pas varie souvent pendant l'entraînement.
+\end{itemize}
+Les entrées d'un réseau sont normalisées pour la même
+raison qu'ici.
+
+\section{Implémentation}
+\label{sec-opt-implementation}
+
+\begin{codebox}
+\cpp|mnp::gradientPasfixe| et \cpp|mnp::methodeNewton|
+sont déclarées dans
+\texttt{include/mnp/Optimisation.hpp}. Elles ne demandent
+pas $f$, seulement son gradient (et sa hessienne pour
+Newton), sous forme de \cpp|std::function|.
+\begin{itemize}
+    \item Le test d'arrêt passe avant le pas : partir du
+          minimum le renvoie aussitôt, sans résoudre de
+          système.
+    \item \cpp|mnp::Divergence| est levée si la norme du
+          gradient devient infinie ou NaN, et
+          \cpp|mnp::NonConvergence| si le nombre maximal
+          de pas (\num{10000} par défaut) ne suffit pas.
+    \item Un \emph{observateur} facultatif est appelé à
+          chaque point visité. Il sert à compter les pas
+          et à tracer les trajectoires.
+    \item \cpp|methodeNewton| accepte un amortissement
+          $a \leq 1$ : $\vect{x}_{k+1} = \vect{x}_k -
+          a\,\vect{d}$, plus prudent loin de la solution.
+\end{itemize}
+Les tests (\texttt{tests/test\_optimisation.cpp})
+reprennent l'\cref{ex-opt-main}, l'\cref{ex-opt-racine},
+le point col et la fonction de Rosenbrock.
+\end{codebox}
+
+\lstinputlisting[
+language=C++,
+caption=Descente de gradient à pas fixe (\texttt{src/Optimisation.cpp}),
+linerange=debutDescente-finDescente,
+numbers=left,
+breaklines=true
+]{../../src/Optimisation.cpp}
+
+\cpp|mnp::ajusterParDescente| applique cette descente au
+\cref{thm-gradient-mse}. Le gradient reçu par
+\cpp|gradientPasfixe| ne dépend que de $\vect{\theta}$ ;
+les données $A$ et $\vect{y}$ sont \emph{capturées} par la
+lambda. Le test du premier pas
+(\texttt{tests/test\_regression.cpp}) reprend
+l'\cref{ex-opt-regression} : il détecte un facteur $2/N$
+faux, que la solution finale ne révèle pas, car multiplier
+le gradient par une constante revient à changer le pas.
+
+\lstinputlisting[
+language=C++,
+caption=Régression par descente de gradient (\texttt{src/Regression.cpp}),
+linerange=debutRegressionDescente-finRegressionDescente,
+numbers=left,
+breaklines=true
+]{../../src/Regression.cpp}
+
+\newpage

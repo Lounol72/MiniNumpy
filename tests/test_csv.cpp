@@ -5,6 +5,7 @@
 // Les fichiers sont écrits par les tests eux-mêmes dans le dossier temporaire
 // du système : les tests ne dépendent pas du dossier d'où on les lance.
 #include "mnp/Csv.hpp"
+#include "mnp/Erreurs.hpp"
 #include "outils.hpp"
 
 #include <filesystem>
@@ -95,6 +96,9 @@ TEST_CASE("Csv : lecture") {
 TEST_CASE("Csv : erreurs") {
   SUBCASE("fichier absent : le message contient le chemin") {
     const std::string chemin = "/chemin/qui/n/existe/pas.csv";
+    CHECK_THROWS_AS(mnp::Csv::lireCsv(chemin), mnp::FichierIntrouvable);
+    CHECK_THROWS_AS(mnp::Csv::csvToMatrix(chemin), mnp::FichierIntrouvable);
+    // FichierIntrouvable reste une ios_base::failure : les anciens catch marchent
     CHECK_THROWS_AS(mnp::Csv::lireCsv(chemin), std::ios_base::failure);
     CHECK_THROWS_WITH(mnp::Csv::csvToMatrix(chemin),
                       doctest::Contains("/chemin/qui/n/existe/pas.csv"));

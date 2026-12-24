@@ -1,5 +1,9 @@
 #pragma once
 #include "mnp/Matrix.hpp"
+#include "mnp/Optimisation.hpp"
+#include "mnp/Vector.hpp"
+#include <functional>
+#include <utility>
 #include <vector>
 
 namespace mnp {
@@ -155,4 +159,31 @@ std::pair<Matrix, Matrix> separer(const Matrix &donnees, int k = 2,
  *        points (levée par moindresCarres : A^T A singulière).
  */
 std::vector<double> mseValidationCroisee(const Matrix &donnees, int degre, int k = 2);
+
+/**
+ * @brief Régression polynomiale par descente de gradient
+ *
+ * Minimise la MSE en partant de θ = 0, avec gradientPasfixe et le gradient
+ * ∇E(θ) = (2/N)·Aᵀ(Aθ − y), où A est la matrice de Vandermonde des points.
+ * Donne le même θ que moindresCarres(A, y), à la tolérance d'arrêt près.
+ *
+ * @warning Normaliser les x avant l'appel (z = (x − moyenne) / écart-type) :
+ *          avec de grands x, le pas par défaut fait diverger la descente.
+ *
+ * @param points Une ligne par point, exactement 2 colonnes : x puis y.
+ * @param degre Le degré du polynôme, ≥ 0.
+ * @param pas Le pas de la descente, strictement positif.
+ * @param nbMaxIterations Le nombre maximal de pas, strictement positif.
+ * @param obs Observateur facultatif, voir gradientPasfixe.
+ * @return Les coefficients {a_d, ..., a_1, a_0}, puissances décroissantes.
+ * @throw std::invalid_argument si points n'a pas 2 colonnes, si degre < 0, ou
+ *        si pas ou nbMaxIterations n'est pas strictement positif.
+ * @throw mnp::Divergence si le pas est trop grand.
+ * @throw mnp::NonConvergence si nbMaxIterations pas ne suffisent pas.
+ */
+Vector ajusterParDescente(
+    const Matrix &points, int degre, double pas = 0.1,
+    int nbMaxIterations = NB_MAX_ITERATION,
+    const std::function<void(int, const Vector &, double)> &obs = nullptr);
+
 } // namespace mnp
