@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ostream>
+#include <utility>
 #include <vector>
 
 #include "mnp/Precision.hpp"
@@ -37,6 +38,22 @@ public:
    * si les lignes n'ont pas toutes la même longueur
    */
   explicit Matrix(const std::vector<std::vector<double>> &vect);
+
+  /// Copie : les deux matrices ont chacune leur tableau
+  Matrix(const Matrix &other) = default;
+
+  /**
+   * @brief Déplacement : reprend le tableau de other, sans le recopier
+   *
+   * other devient une matrice vide, 0 × 0 : at() y lève une exception. On peut
+   * lui affecter une autre matrice.
+   */
+  Matrix(Matrix &&other) noexcept
+      : ligne(other.ligne), colonne(other.colonne),
+        m_values(std::move(other.m_values)) {
+    other.ligne = 0;
+    other.colonne = 0;
+  }
 
   /**
    * @brief Matrice identité n × n
@@ -155,10 +172,19 @@ public:
   // Opérateurs
   // ========================================================================
 
-  Matrix(const Matrix &other) = default;
-  Matrix(Matrix &&other) = default;
-  Matrix &operator=(const Matrix &other) = default;
-  Matrix &operator=(Matrix &&other) = default;
+  /**
+   * @brief Affectation, par copie (a = b) ou par déplacement (a = std::move(b))
+   *
+   * other est passée par valeur : l'appel la construit par copie ou par
+   * déplacement, puis on échange les membres (copy-and-swap). Si la copie
+   * échoue faute de mémoire, c'est avant l'échange : *this n'est pas modifiée.
+   */
+  Matrix &operator=(Matrix other) noexcept {
+    std::swap(ligne, other.ligne);
+    std::swap(colonne, other.colonne);
+    m_values.swap(other.m_values);
+    return *this;
+  }
 
   Matrix &operator+=(const Matrix &other);
   Matrix &operator-=(const Matrix &other);

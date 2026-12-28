@@ -667,6 +667,21 @@ TEST_CASE("Matrice : copie et déplacement") {
     CHECK(a == fabriquer({{7, 8}}));
     CHECK(b == attendu);
   }
+  SUBCASE("après construction par déplacement, la source est vide (0 × 0)") {
+    mnp::Matrix b(std::move(a));
+    CHECK(a.nbLignes() == 0);
+    CHECK(a.nbColonne() == 0);
+    CHECK(a.begin() == a.end());
+    CHECK_THROWS_AS(a.at(0, 0), std::invalid_argument);
+  }
+  SUBCASE("après affectation par déplacement, la source est vide (0 × 0)") {
+    mnp::Matrix b(1, 1);
+    b = std::move(a);
+    CHECK(a.nbLignes() == 0);
+    CHECK(a.nbColonne() == 0);
+    CHECK(a.begin() == a.end());
+    CHECK_THROWS_AS(a.at(0, 0), std::invalid_argument);
+  }
   SUBCASE("un std::vector<Matrix> qui s'agrandit déplace ses matrices") {
     std::vector<mnp::Matrix> v;
     v.push_back(std::move(a));
