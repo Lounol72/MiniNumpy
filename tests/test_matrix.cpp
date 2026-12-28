@@ -1,6 +1,8 @@
 // Tests : mnp::Matrix
 #include "outils.hpp"
 
+#include <type_traits>
+
 TEST_SUITE("Matrix") {
 
 TEST_CASE("Vérifications des matrices") {
@@ -622,6 +624,56 @@ TEST_CASE("Matrice : affectation dans un std::vector<Matrix>") {
   std::swap(x, y);
   CHECK(x.nbLignes() == 3);
   CHECK(y.isIdentity());
+}
+
+// Déplacer = reprendre le tableau de la source, sans le recopier. La preuve est
+// l'adresse du premier élément : la même après un déplacement, une autre après
+// une copie.
+TEST_CASE("Matrice : copie et déplacement") {
+  // Sans noexcept, std::vector<Matrix> copierait en s'agrandissant. Vérifie
+  // aussi que le constructeur par déplacement existe : sinon, la copie, qui
+  // peut lever une exception, le remplacerait en silence.
+  static_assert(std::is_nothrow_move_constructible_v<mnp::Matrix>);
+  static_assert(std::is_nothrow_move_assignable_v<mnp::Matrix>);
+
+  const mnp::Matrix attendu = fabriquer({{1, 2, 3}, {4, 5, 6}});
+  mnp::Matrix a = attendu;
+  const double *tableau = &a(0, 0);
+
+  SUBCASE("constructeur par copie : deux tableaux indépendants") {
+    mnp::Matrix b(a);
+    CHECK(&b(0, 0) != tableau);
+    b(0, 0) = 100;
+    CHECK(a == attendu);
+  }
+  SUBCASE("constructeur par déplacement : le tableau est repris") {
+    mnp::Matrix b(std::move(a));
+    CHECK(&b(0, 0) == tableau);
+    CHECK(b == attendu);
+  }
+  SUBCASE("affectation par déplacement : tableau et dimensions repris") {
+    mnp::Matrix b(1, 1);
+    b = std::move(a);
+    CHECK(&b(0, 0) == tableau);
+    REQUIRE(b.nbLignes() == 2);
+    REQUIRE(b.nbColonne() == 3);
+    CHECK(b == attendu);
+  }
+  SUBCASE("la source peut recevoir une autre matrice") {
+    mnp::Matrix b(std::move(a));
+    a = fabriquer({{7, 8}});
+    REQUIRE(a.nbLignes() == 1);
+    REQUIRE(a.nbColonne() == 2);
+    CHECK(a == fabriquer({{7, 8}}));
+    CHECK(b == attendu);
+  }
+  SUBCASE("un std::vector<Matrix> qui s'agrandit déplace ses matrices") {
+    std::vector<mnp::Matrix> v;
+    v.push_back(std::move(a));
+    v.reserve(v.capacity() + 1); // force une réallocation
+    CHECK(&v[0](0, 0) == tableau);
+    CHECK(v[0] == attendu);
+  }
 }
 
 TEST_CASE("Matrice : fabriques zeros et ones") {

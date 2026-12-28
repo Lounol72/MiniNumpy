@@ -155,6 +155,11 @@ public:
   // Opérateurs
   // ========================================================================
 
+  Matrix(const Matrix &other) = default;
+  Matrix(Matrix &&other) = default;
+  Matrix &operator=(const Matrix &other) = default;
+  Matrix &operator=(Matrix &&other) = default;
+
   Matrix &operator+=(const Matrix &other);
   Matrix &operator-=(const Matrix &other);
   friend Matrix operator+(Matrix lhs, const Matrix &rhs);
